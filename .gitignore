@@ -1,0 +1,6 @@
+.DS_Store
+.puivert-weglide/
+prive/
+prive-local/*
+!prive-local/config.php
+!prive-local/seed.json

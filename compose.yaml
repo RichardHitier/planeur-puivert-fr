@@ -1,0 +1,11 @@
+services:
+  web:
+    image: php:8.3-cli
+    user: "1000:1000"
+    working_dir: /site/www
+    command: php -S 0.0.0.0:8080 -t /site/www
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./www:/site/www
+      - ./prive-local:/site/prive
