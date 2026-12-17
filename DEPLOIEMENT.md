@@ -58,8 +58,10 @@ Le workflow échoue sans rien faire si `dev` ne contient rien de nouveau.
 ### 2. Autoriser le bouton à créer la pull request
 
 **Settings → Actions → General → Workflow permissions** :
-- cocher **Read and write permissions** ;
-- cocher **Allow GitHub Actions to create and approve pull requests**.
+- laisser **Read repository contents and packages permissions** (lecture seule par
+  défaut) : `release.yml` demande lui-même les droits d'écriture dont il a besoin ;
+- cocher **Allow GitHub Actions to create and approve pull requests** : sans cette
+  case, GitHub interdit au bouton de créer la pull request `dev` → `main`.
 
 ### 3. Protéger `main`
 

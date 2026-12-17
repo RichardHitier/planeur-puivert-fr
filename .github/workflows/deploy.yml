@@ -33,7 +33,7 @@ jobs:
             *) echo "::error::Destination refusée : '$DIR'"; exit 1 ;;
           esac
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ inputs.ref }}
           persist-credentials: false
@@ -68,8 +68,12 @@ jobs:
           LFTP_PASSWORD: ${{ secrets.SFTP_PASSWORD }}
           DIR: ${{ inputs.remote_dir }}
         run: |
-          SSH="ssh -a -x -o BatchMode=yes -o StrictHostKeyChecking=yes"
-          [ -f ~/.ssh/deploy_key ] && SSH="$SSH -i $HOME/.ssh/deploy_key"
+          SSH="ssh -a -x -o StrictHostKeyChecking=yes"
+          # Avec une clé : aucune invite. Avec un mot de passe, lftp répond lui-même
+          # à l'invite de ssh, il ne faut donc pas de BatchMode.
+          if [ -f ~/.ssh/deploy_key ]; then
+            SSH="$SSH -o BatchMode=yes -i $HOME/.ssh/deploy_key"
+          fi
           lftp <<LFTP
           set cmd:fail-exit yes
           set net:max-retries 3
