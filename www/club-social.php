@@ -3,7 +3,7 @@ if(!defined('PUIVERT_INTERNAL_API')){http_response_code(404);exit;}
 // Authenticated club social features. Called inside the existing state transaction.
 function clubPhone($m){if(array_key_exists('tel',$m))return (string)$m['tel'];foreach(array_reverse($m['discovery_packs']??[]) as $p)if(!empty($p['tel']))return (string)$p['tel'];return '';}
 function clubName($m){return trim(($m['prenom']??'').' '.($m['nom']??''))?:($m['username']??'Membre');}
-function clubReasons(){return ['Lâché','Lâché machine','Lâché mode de lancement','Théorique','Brevet','Campagne','Qualification TMG','Qualification remorquage','Autre'];}
+function clubReasons(){return ['Lâché','Lâché solo','Lâché machine','Lâché mode de lancement','Lâché treuil','Lâché remorquage','Théorique','Brevet','Campagne','Qualification TMG','Qualification remorquage','Autre'];}
 function clubContact(&$db,$u,$admin){
  $id=num('id');$i=idx($db['users'],$id);if($i===null)bad('Membre introuvable',404);$m=&$db['users'][$i];
  if(!$admin||($id!==$u['id']&&!empty($m['is_admin'])&&empty($u['is_superadmin'])))bad('Droits insuffisants',403);
@@ -38,13 +38,13 @@ function clubSocialActions(&$db,$a,$u,$admin){
   $driver=findrow($db['users'],$r['driver_id']);if(!$driver||empty($driver['active'])||$r['date']<$today||$r['driver_id']===$uid)bad('Ce trajet n’est pas disponible.');$r['passengers']=array_values(array_filter($r['passengers'],fn($id)=>!empty(findrow($db['users'],$id)['active'])));if(in_array($uid,$r['passengers'],true))return ['ok'=>true];if(count($r['passengers'])>=$r['seats'])bad('Ce trajet est complet.',409);$r['passengers'][]=$uid;return ['ok'=>true];
  }
  if($a==='blackbook_list'){
-  $out=[];foreach($db['blackbook'] as $e){$m=findrow($db['users'],$e['member_id']);if(!$m)continue;$out[]=array_intersect_key($e,array_flip(['id','member_id','reason','detail','date','done_at']))+['name'=>clubName($m)];}
-  usort($out,fn($x,$y)=>strcasecmp($x['name'],$y['name'])?:strcmp($x['date'],$y['date'])?:($x['id']<=>$y['id']));$members=[];if($admin)foreach($db['users'] as $m)if(empty($m['demo_stage_member']))$members[]=['id'=>$m['id'],'name'=>clubName($m)];return ['entries'=>$out,'members'=>$members,'reasons'=>clubReasons()];
+  $out=[];foreach($db['blackbook'] as $e){$m=findrow($db['users'],$e['member_id']);if(!$m)continue;$out[]=array_intersect_key($e,array_flip(['id','member_id','reason','detail','date','done_at','automatic']))+['name'=>clubName($m)];}
+  usort($out,fn($x,$y)=>strcasecmp($x['name'],$y['name'])?:strcmp($x['date'],$y['date'])?:($x['id']<=>$y['id']));$members=[];if($admin)foreach($db['users'] as $m)if(empty($m['demo_stage_member']))$members[]=['id'=>$m['id'],'name'=>clubName($m)];return ['entries'=>$out,'members'=>$members,'reasons'=>clubReasons(),'release_cutoff'=>ppqReleaseCutoff($db)];
  }
  if(str_starts_with($a,'blackbook_')){
   if(!$admin)bad('Droits insuffisants',403);
   if(in_array($a,['blackbook_add','blackbook_edit'],true)){
-   $i=$a==='blackbook_edit'?requireidx($db['blackbook']):null;$member=num('member_id');$m=findrow($db['users'],$member);if(!$m||!empty($m['demo_stage_member']))bad('Membre invalide.');$reason=val('reason',100);if(!in_array($reason,clubReasons(),true))bad('Motif invalide.');$detail=val('detail',250,false);if($reason==='Autre'&&$detail==='')bad('Précisez le motif.');$date=val('date',10);if(!dateok($date)||$date>$today)bad('Date invalide.');$r=['member_id'=>$member,'reason'=>$reason,'detail'=>$detail,'date'=>$date];if($i===null){if(count($db['blackbook'])>=10000)bad('Limite du carnet atteinte.');$db['blackbook'][]=$r+['id'=>nextid($db,'blackbook'),'done_at'=>null];}else{$db['blackbook'][$i]=array_replace($db['blackbook'][$i],$r);}return ['ok'=>true];
+   $i=$a==='blackbook_edit'?requireidx($db['blackbook']):null;$member=num('member_id');$m=findrow($db['users'],$member);if(!$m||!empty($m['demo_stage_member']))bad('Membre invalide.');$reason=val('reason',100);if(!in_array($reason,clubReasons(),true))bad('Motif invalide.');$detail=val('detail',250,false);if($reason==='Autre'&&$detail==='')bad('Précisez le motif.');$date=val('date',10);if(!dateok($date)||$date>$today)bad('Date invalide.');$r=['member_id'=>$member,'reason'=>$reason,'detail'=>$detail,'date'=>$date];if($i===null){if(count($db['blackbook'])>=10000)bad('Limite du carnet atteinte.');$db['blackbook'][]=$r+['id'=>nextid($db,'blackbook'),'done_at'=>null];}else{$db['blackbook'][$i]=array_replace($db['blackbook'][$i],$r);unset($db['blackbook'][$i]['automatic'],$db['blackbook'][$i]['release_key']);}return ['ok'=>true];
   }
   $i=requireidx($db['blackbook']);if($a==='blackbook_done')$db['blackbook'][$i]['done_at']=date('Y-m-d');elseif($a==='blackbook_reopen')$db['blackbook'][$i]['done_at']=null;elseif($a==='blackbook_delete')array_splice($db['blackbook'],$i,1);else bad('Action inconnue',404);return ['ok'=>true];
  }

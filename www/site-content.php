@@ -1,7 +1,32 @@
 <?php
 if(!defined('PUIVERT_INTERNAL_API')){http_response_code(404);exit;}
+// Synchronisation fichiers <-> éditeur (0.4.48) : ces valeurs éditeur ont été recopiées dans les fichiers
+// (ou visent des champs supprimés / remplacés). On les retire tant qu'elles n'ont pas été re-modifiées depuis.
+function ppqSyncContent($values){
+ static $synced=[
+  'v-tarifs-158-t0'=>'9,5 €',
+  'v-tarifs-159-t0'=>'9,5 €',
+  'v-accueil-10-t0'=>'Vol d\'initiation · 10 à 30 min · 100 €',
+  'v-accueil-5-color'=>'#ffffff',
+  'v-accueil-48-t0'=>'+100',
+  'v-club-18-t0'=>'+100',
+  'v-accueil-5-t0'=>'Voler sans moteur, au-dessus de l\'Aude',
+  'footer-3-t0'=>'Association loi 1901',
+  'v-tarifs-89-t0'=>'Tarifs cellule et moteur distincts.',
+  'v-photos-13-t0'=>'Crédits photos : Amandine Foutrier, Daniel Jung, Arthur Zalkind, Vincent Bouygues, Franck Pechabadens.',
+  'gateSection-5-t0'=>'Manuels de vol, nouvelles procédures, cours et compte-rendus de sécurité. Réservé aux membres du club.',
+  'v-reservation-7-t0'=>' par personne · 10 à 30 min de vol',
+  'v-initiation-9-color'=>'#176a9c',
+  'v-initiation-9-t0'=>'Vol d\'initiation',
+  'v-initiation-50-t0'=>'100 € pour 10 à 30 minutes dans le ciel.',
+  'v-initiation-13-t0'=>'10 à 30 minutes de vol'
+ ];
+ foreach($synced as $k=>$v)if(array_key_exists($k,$values)&&$values[$k]===$v)unset($values[$k]);
+ return $values;
+}
 // Correct legacy webmaster overrides for the three affected price fields only.
 function ppqPackPriceContent($values){
+ $values=ppqSyncContent($values);
  foreach(['v-accueil-72','v-rejoindre-12','v-rejoindre-24'] as $k){
   if(isset($values[$k])&&is_string($values[$k]))$values[$k]=preg_replace('/(?<!\d)200(?!\d)/u','235',$values[$k]);
  }

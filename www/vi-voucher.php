@@ -35,8 +35,8 @@ function viVoucherPdf(array $x,int $i):string {
  $s.="0.95 0.97 0.98 rg 23 157 m 88 168 l 102 183 l 106 183 l 111 168 l 174 157 l 174 152 l 111 158 l 108 132 l 127 125 l 127 121 l 104 126 l 82 121 l 82 125 l 101 132 l 99 158 l 23 152 l h f\n";
  $text(23,47,10,'AÉRODROME DE PUIVERT','F1','1 1 1');$text(23,30,9,'AUDE  /  OCCITANIE','F1','0.78 0.86 0.90');
  $text(220,267,10,'BON DE VOL  /  '.$i.' SUR '.(int)$x['nombre'],'F2');
- $text(220,222,29,'Vol d’initiation','F3');$text(220,192,25,'en planeur','F3');
- $text(220,165,12,'1 personne  •  20 à 30 minutes');
+ $text(220,222,29,'Vol découverte','F3');$text(220,192,25,'en planeur','F3');
+ $text(220,165,12,'1 personne');
  $s.="0.75 0.80 0.82 RG 0.7 w 220 150 m 570 150 l S\n";
  $text(220,132,9,'RÉFÉRENCE DU BON','F2');$code=viVoucherCode($x,$i);$text(220,114,strlen($code)>46?8:11,$code,'F1');
  $note=!empty($x['payment_simulated'])?'BON DE TEST — aucun règlement réel':($x['paiement']==='Payé'?'Règlement reçu':'100 € à régler sur place');
