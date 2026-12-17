@@ -1,7 +1,11 @@
 # Le bouton « Mettre en production » (onglet Actions -> Run workflow).
 # 1. vérifie que dev contient des nouveautés ;
 # 2. fusionne dev dans main par une pull request ;
-# 3. déploie main dans www/ sur le serveur.
+# 3. lance « Déployer production » (prod.yml) sur main.
+#
+# Le déploiement est lancé comme un workflow séparé, et non directement ici :
+# il tourne ainsi avec les fichiers de main APRÈS la fusion, donc avec les
+# dernières versions de prod.yml et deploy.yml venues de dev.
 name: Mettre en production
 
 on:
@@ -17,11 +21,10 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
+      actions: write
       contents: write
       pull-requests: write
       statuses: write
-    outputs:
-      sha: ${{ steps.merge.outputs.sha }}
     steps:
       - name: Fusionner dev dans main
         id: merge
@@ -63,12 +66,7 @@ jobs:
             sleep 10
           done
 
-          echo "sha=$(gh api "repos/$REPO/branches/main" --jq .commit.sha)" >> "$GITHUB_OUTPUT"
-
-  deploy:
-    needs: merge
-    uses: ./.github/workflows/deploy.yml
-    with:
-      ref: ${{ needs.merge.outputs.sha }}
-      remote_dir: www
-    secrets: inherit
+          # Une fusion faite avec le jeton du workflow ne déclenche pas prod.yml
+          # par elle-même : on le lance explicitement.
+          gh workflow run prod.yml -R "$REPO" --ref main
+          echo "Fusion faite. Le déploiement continue dans « Déployer production »." >> "$GITHUB_STEP_SUMMARY"

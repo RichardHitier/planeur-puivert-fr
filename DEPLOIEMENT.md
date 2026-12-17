@@ -28,6 +28,14 @@ est aussi supprimé sur le serveur, dans `www/` ou `dev/www/` uniquement.
 3. **Run workflow**, laisser la branche `main`, valider.
 
 Le workflow échoue sans rien faire si `dev` ne contient rien de nouveau.
+Après la fusion, le déploiement se poursuit dans le workflow **Déployer production**.
+
+Pour redéployer `main` sans rien fusionner : **Déployer production → Run workflow**
+sur `main`.
+
+> Le bouton utilise la version de `release.yml` présente sur `main` au moment du
+> clic : une modification de ce fichier faite sur `dev` ne sert qu'à partir de la
+> mise en production suivante.
 
 ## Fichiers
 
@@ -35,8 +43,8 @@ Le workflow échoue sans rien faire si `dev` ne contient rien de nouveau.
 |---|---|
 | `.github/workflows/deploy.yml` | envoi SFTP commun (appelé par les autres) |
 | `.github/workflows/dev.yml` | push sur `dev` → `dev/www/` |
-| `.github/workflows/release.yml` | le bouton : fusion `dev` → `main` puis `www/` |
-| `.github/workflows/prod.yml` | si la PR `dev` → `main` est fusionnée à la main dans GitHub, déploie aussi `www/` |
+| `.github/workflows/release.yml` | le bouton : fusion `dev` → `main`, puis lance `prod.yml` |
+| `.github/workflows/prod.yml` | déploie `main` dans `www/` (lancé par le bouton, par une fusion faite dans GitHub, ou à la main pour redéployer) |
 | `.github/workflows/guard.yml` | contrôle `source-dev` : seule `dev` peut aller dans `main` |
 | `.github/rulesets/protection-main.json` | règle de protection de `main`, à importer dans GitHub |
 
