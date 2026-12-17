@@ -1,0 +1,81 @@
+# Workflow commun : envoie le dossier www/ du dépôt sur le serveur par SFTP.
+# Il n'est jamais lancé seul : dev.yml, prod.yml et release.yml l'appellent.
+# Le dossier prive/ du serveur n'est jamais touché.
+name: Déploiement SFTP (commun)
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit à déployer
+        required: true
+        type: string
+      remote_dir:
+        description: Dossier de destination sur le serveur (www ou dev/www)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  sftp:
+    runs-on: ubuntu-latest
+    steps:
+      # Garde-fou : la synchronisation supprime les fichiers en trop dans la
+      # destination, on n'accepte donc que les deux dossiers prévus.
+      - name: Vérifier la destination
+        env:
+          DIR: ${{ inputs.remote_dir }}
+        run: |
+          case "$DIR" in
+            www|dev/www) echo "Destination : $DIR/" ;;
+            *) echo "::error::Destination refusée : '$DIR'"; exit 1 ;;
+          esac
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+
+      - name: Installer lftp
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+
+      - name: Préparer la connexion SSH
+        env:
+          HOST: ${{ secrets.SFTP_HOST }}
+          PORT: ${{ secrets.SFTP_PORT }}
+          KEY: ${{ secrets.SFTP_KEY }}
+          KNOWN_HOSTS: ${{ secrets.SFTP_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          if [ -n "$KNOWN_HOSTS" ]; then
+            printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else
+            echo "::warning::Secret SFTP_KNOWN_HOSTS absent : empreinte du serveur lue avec ssh-keyscan."
+            ssh-keyscan -p "${PORT:-22}" "$HOST" > ~/.ssh/known_hosts
+          fi
+          if [ -n "$KEY" ]; then
+            printf '%s\n' "$KEY" > ~/.ssh/deploy_key
+            chmod 600 ~/.ssh/deploy_key
+          fi
+
+      - name: Envoyer www/ vers ${{ inputs.remote_dir }}/
+        env:
+          HOST: ${{ secrets.SFTP_HOST }}
+          PORT: ${{ secrets.SFTP_PORT }}
+          SFTP_USER: ${{ secrets.SFTP_USER }}
+          LFTP_PASSWORD: ${{ secrets.SFTP_PASSWORD }}
+          DIR: ${{ inputs.remote_dir }}
+        run: |
+          SSH="ssh -a -x -o BatchMode=yes -o StrictHostKeyChecking=yes"
+          [ -f ~/.ssh/deploy_key ] && SSH="$SSH -i $HOME/.ssh/deploy_key"
+          lftp <<LFTP
+          set cmd:fail-exit yes
+          set net:max-retries 3
+          set net:timeout 30
+          set sftp:connect-program "$SSH"
+          open --user "$SFTP_USER" --env-password "sftp://$HOST:${PORT:-22}"
+          mirror --reverse --delete --verbose --parallel=4 --exclude-glob .DS_Store www/ "$DIR/"
+          bye
+          LFTP

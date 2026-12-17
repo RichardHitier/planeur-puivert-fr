@@ -1,0 +1,20 @@
+# Si la pull request dev -> main est fusionnée à la main dans l'interface GitHub
+# (au lieu du bouton), on déploie quand même www/.
+# Une fusion faite par le bouton ne déclenche pas ce workflow : le bouton déploie lui-même.
+name: Déployer production
+
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    uses: ./.github/workflows/deploy.yml
+    with:
+      ref: ${{ github.sha }}
+      remote_dir: www
+    secrets: inherit

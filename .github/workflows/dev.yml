@@ -1,0 +1,21 @@
+# Push sur la branche dev -> déploiement dans dev/www/ sur le serveur.
+name: Déployer dev
+
+on:
+  push:
+    branches: [dev]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-dev
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # Lancement manuel accepté uniquement depuis la branche dev.
+    if: github.ref == 'refs/heads/dev'
+    uses: ./.github/workflows/deploy.yml
+    with:
+      ref: ${{ github.sha }}
+      remote_dir: dev/www
+    secrets: inherit

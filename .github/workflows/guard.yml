@@ -1,0 +1,27 @@
+# Contrôle obligatoire sur les pull requests vers main : seule la branche dev
+# de ce dépôt peut y être fusionnée. Le nom du job (source-dev) est celui à
+# déclarer comme contrôle requis dans la règle de protection de main.
+name: Garde main
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  source-dev:
+    name: source-dev
+    runs-on: ubuntu-latest
+    steps:
+      - name: Vérifier la branche source
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          if [ "$HEAD_REF" != "dev" ] || [ "$HEAD_REPO" != "$REPO" ]; then
+            echo "::error::Seule la branche dev peut être fusionnée dans main (reçu : $HEAD_REPO:$HEAD_REF)."
+            exit 1
+          fi
+          echo "Source dev : OK"
