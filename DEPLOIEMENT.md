@@ -45,8 +45,9 @@ Dans l'onglet **Actions**, deux lignes apparaissent l'une après l'autre :
 2. **Déployer production** : l'envoi des fichiers dans `www/` (environ 30 secondes).
 
 La production est à jour quand **Déployer production** est vert. Une ligne
-**Garde main** en échec peut apparaître au même moment : elle est sans
-conséquence (la pull request était déjà fusionnée quand elle a démarré).
+**Garde main** en échec ou en « Action required » peut apparaître au même
+moment : elle est sans conséquence (la pull request était déjà fusionnée quand
+elle a démarré). Ne pas cliquer sur « Approve ».
 
 ## Fichiers
 
