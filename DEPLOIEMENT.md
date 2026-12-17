@@ -37,6 +37,17 @@ sur `main`.
 > clic : une modification de ce fichier faite sur `dev` ne sert qu'à partir de la
 > mise en production suivante.
 
+## Suivre une mise en production
+
+Dans l'onglet **Actions**, deux lignes apparaissent l'une après l'autre :
+
+1. **Mettre en production** : la fusion de `dev` dans `main` (une dizaine de secondes) ;
+2. **Déployer production** : l'envoi des fichiers dans `www/` (environ 30 secondes).
+
+La production est à jour quand **Déployer production** est vert. Une ligne
+**Garde main** en échec peut apparaître au même moment : elle est sans
+conséquence (la pull request était déjà fusionnée quand elle a démarré).
+
 ## Fichiers
 
 | Fichier | Rôle |
