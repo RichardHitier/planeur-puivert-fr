@@ -1,11 +1,13 @@
-# Si la pull request dev -> main est fusionnée à la main dans l'interface GitHub
-# (au lieu du bouton), on déploie quand même www/.
-# Une fusion faite par le bouton ne déclenche pas ce workflow : le bouton déploie lui-même.
+# Déploie main dans www/ sur le serveur. Lancé :
+# - par le bouton « Mettre en production » (release.yml), juste après la fusion ;
+# - si la pull request dev -> main est fusionnée à la main dans l'interface GitHub ;
+# - à la main depuis l'onglet Actions (branche main uniquement), pour redéployer.
 name: Déployer production
 
 on:
   push:
     branches: [main]
+  workflow_dispatch:
 
 concurrency:
   group: deploy-prod
@@ -13,6 +15,7 @@ concurrency:
 
 jobs:
   deploy:
+    if: github.ref == 'refs/heads/main'
     uses: ./.github/workflows/deploy.yml
     with:
       ref: ${{ github.sha }}
