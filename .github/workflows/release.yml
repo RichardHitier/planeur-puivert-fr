@@ -70,3 +70,19 @@ jobs:
           # par elle-même : on le lance explicitement.
           gh workflow run prod.yml -R "$REPO" --ref main
           echo "Fusion faite. Le déploiement continue dans « Déployer production »." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Recaler dev sur main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          main_sha=$(gh api "repos/$REPO/branches/main" --jq .commit.sha)
+
+          # Fast-forward only: never overwrites a commit pushed to dev meanwhile.
+          if gh api -X PATCH "repos/$REPO/git/refs/heads/dev" \
+              -f sha="$main_sha" -F force=false > /dev/null; then
+            echo "dev est recalée sur main." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::dev n'a pas pu être recalée sur main (nouveau commit sur dev ?)."
+          fi
