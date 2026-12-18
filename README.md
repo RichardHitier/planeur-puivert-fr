@@ -19,12 +19,10 @@ Il faut un compte GitHub avec accès en écriture à ce dépôt.
 
 ## Avec Codex
 
-- **Sur son ordinateur** : ouvrir le dépôt sur la branche `dev`, puis suivre
-  les mêmes étapes à partir de la 2. Pour la mise en production, il faut `gh`
-  installé et connecté à GitHub.
-- **Dans le cloud** : Codex peut proposer une pull request au lieu de pousser.
-  La diriger vers `dev`, jamais vers `main`, et la fusionner dans GitHub.
-  Mettre ensuite en production avec le bouton, comme ci-dessous.
+Les étapes sont les mêmes : seule la première change. Ouvrir ce dépôt dans
+Codex, sur la branche `dev`, puis continuer à partir de l'étape 2.
+
+Sur son propre ordinateur, `gh` doit être installé et connecté à GitHub.
 
 ## Si l'IA ne peut pas mettre en production
 
