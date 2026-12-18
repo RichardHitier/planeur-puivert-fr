@@ -41,7 +41,7 @@ function enhanceAllSelects(){for(const s of document.querySelectorAll('select'))
 let pickerScanPending=false;function schedulePickerScan(){if(pickerScanPending)return;pickerScanPending=true;requestAnimationFrame(()=>{pickerScanPending=false;enhanceAllSelects();});}
 new MutationObserver(schedulePickerScan).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','open','disabled','class','style']});
 phonePickerMedia.addEventListener?.('change',schedulePickerScan);window.addEventListener('resize',schedulePickerScan);window.addEventListener('DOMContentLoaded',schedulePickerScan);window.addEventListener('hashchange',schedulePickerScan);document.addEventListener('reset',schedulePickerScan,true);setInterval(enhanceAllSelects,500);schedulePickerScan();
-const roles=[["instructeur", "Instructeur"], ["pilote_brevete", "Pilote breveté"], ["eleve_solo", "Élève solo"], ["eleve", "Élève"], ["remorqueur", "Remorqueur"], ["treuilleur", "Treuilleur"], ["pilote_vi", "Pilote VI"], ["responsable_plateforme", "Responsable plateforme"], ["moniteur_simulateur", "Moniteur simulateur"], ["responsable_securite", "Responsable sécurité"], ["emport_passager", "Emport de passager"], ["tmg", "Qualification TMG"]];const isAdminUser=u=>!!u&&u.is_admin===true;const moduleRights=[['access_manage_stages', 'Stages'], ['access_meals', 'Repas'], ['access_rooms', 'Planning chambres'], ['access_blackbook', 'Carnet noir'], ['access_mechanics','Mécanique'], ['access_flightlog','Carnet de vol'], ['access_board','Planche'], ['access_documents', 'Modification documents']];const hasRight=(u,k)=>!!u&&(isAdminUser(u)||(u[k]!==undefined?!!u[k]:k==='access_planning'?u.roles.includes('pilote_vi'):k==='access_documents'?u.roles.includes('instructeur'):false));const canPlanRead=u=>isAdminUser(u);const canManage=u=>hasRight(u,'access_documents');const tabAllowed=(u,t)=>t==='board'?hasRight(u,'access_board'):t==='flightlog'?!!u&&(!!u.is_superadmin||!!u.access_flightlog):t==='rex'?!!u?.roles?.includes('responsable_securite'):!!u&&(isAdminUser(u)||(['memberhome','clicclac','meteo','documents','carpool','account','flightlog'].includes(t))||(t==='annuaire'&&u.access_directory!==false)||hasRight(u,({rooms:'access_rooms',stages:'access_manage_stages',meals:'access_meals',blackbook:'access_blackbook',mechanics:'access_mechanics'})[t]||'__none'));
+const roles=[["instructeur", "Instructeur"], ["pilote_brevete", "Pilote breveté"], ["eleve_solo", "Élève solo"], ["eleve", "Élève"], ["remorqueur", "Remorqueur"], ["treuilleur", "Treuilleur"], ["pilote_vi", "Pilote VI"], ["responsable_plateforme", "Responsable plateforme"], ["moniteur_simulateur", "Moniteur simulateur"], ["responsable_securite", "Responsable sécurité"], ["emport_passager", "Emport de passager"], ["tmg", "TMG"]];const isAdminUser=u=>!!u&&u.is_admin===true;const moduleRights=[['access_manage_stages', 'Stages'], ['access_meals', 'Repas'], ['access_rooms', 'Planning chambres'], ['access_blackbook', 'Carnet noir'], ['access_mechanics','Mécanique'], ['access_flightlog','Carnet de vol'], ['access_board','Planche'], ['access_documents', 'Modification documents']];const hasRight=(u,k)=>!!u&&(isAdminUser(u)||(u[k]!==undefined?!!u[k]:k==='access_planning'?u.roles.includes('pilote_vi'):k==='access_documents'?u.roles.includes('instructeur'):false));const canPlanRead=u=>isAdminUser(u);const canManage=u=>hasRight(u,'access_documents');const tabAllowed=(u,t)=>t==='board'?hasRight(u,'access_board'):t==='flightlog'?!!u&&(!!u.is_superadmin||!!u.access_flightlog):t==='rex'?!!u?.roles?.includes('responsable_securite'):!!u&&(isAdminUser(u)||(['memberhome','clicclac','meteo','documents','carpool','account','flightlog'].includes(t))||(t==='annuaire'&&u.access_directory!==false)||hasRight(u,({rooms:'access_rooms',stages:'access_manage_stages',meals:'access_meals',blackbook:'access_blackbook',mechanics:'access_mechanics'})[t]||'__none'));
 async function session(){const r=await fetch('api.php?a=session');if(!r.ok)throw Error('Serveur non configuré');const j=await r.json();csrf=j.csrf;user=j.user;$('#bugReportLink').hidden=!user;$('#bugReportForm').hidden=!user;$('#bugReportGuest').hidden=!!user;if(!user){$('#bugReportForm').reset();$('#bugReportStatus').textContent='';}return j;}
 let tab='dashboard', previousUser=null;
 
@@ -54,7 +54,67 @@ function newsEl(tag,txt,cls){const e=document.createElement(tag);if(txt)e.textCo
 function newsDateText(n){return n.demo?'Exemple de démonstration':n.date?new Date(n.date+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}):''}
 function renderNewsHome(){const root=$('#homeNews');root.replaceChildren();const rows=newsRead().slice().sort((a,b)=>b.date.localeCompare(a.date));if(!rows.length){root.append(newsEl('p','Les prochaines actualités seront publiées ici.','hint'));return}for(const n of rows.slice(0,4)){const a=newsEl('article','','home-news-card');const src=newsPhotos[n.photo]||(/^data:image\/jpeg;base64,/.test(n.photo||'')?n.photo:'');if(src){const im=newsEl('img');im.src=src;im.alt='';im.loading='lazy';a.append(im)}const d=newsEl('div');d.append(newsEl('p',[n.category,newsDateText(n)].filter(Boolean).join(' · '),'eyebrow'),newsEl('h3',n.title),newsEl('p',n.text));a.append(d);root.append(a)}}
 function newsReset(){newsEdit=null;const preview=$('#ppqNewsPreview');if(preview){preview.hidden=true;preview.removeAttribute('src');}$('#newsForm').reset();$('#newsDate').value=new Date().toISOString().slice(0,10);$('#newsCancel').hidden=true;$('#newsFormTitle').textContent='Nouvelle actualité';$('#newsForm').querySelector('[type=submit]').textContent='Publier'}
-function renderNewsAdmin(){if(!isAdminUser(user))return;const root=$('#newsAdminList');root.replaceChildren();const rows=newsRead();if(!rows.length)root.append(newsEl('p','Aucune actualité.','hint'));for(const n of rows){const a=newsEl('article','','news-admin-entry'),d=newsEl('div'),b=newsEl('div','','record-actions');d.append(newsEl('h3',n.title),newsEl('p',newsDateText(n),'hint'));const edit=newsEl('button','Modifier','btn small');edit.type='button';edit.onclick=()=>{if(!isAdminUser(user))return;newsEdit=n.id;$('#newsTitle').value=n.title;$('#newsCategory').value=n.category;$('#newsDate').value=n.date||new Date().toISOString().slice(0,10);$('#newsText').value=n.text;$('#newsPhoto').value='';const preview=$('#ppqNewsPreview');if(preview){const src=newsPhotos[n.photo]||(/^data:image\/jpeg;base64,/.test(n.photo||'')?n.photo:'');preview.hidden=!src;if(src)preview.src=src;else preview.removeAttribute('src');}$('#newsCancel').hidden=false;$('#newsFormTitle').textContent='Modifier l’actualité';$('#newsForm').querySelector('[type=submit]').textContent='Enregistrer';$('#newsForm').scrollIntoView({behavior:'smooth',block:'center'})};const del=newsEl('button','Supprimer','btn small ppq-news-danger');del.type='button';del.onclick=async()=>{if(!isAdminUser(user)||!confirm('Supprimer cette actualité ?'))return;try{await newsWrite('news_delete',{id:n.id});if(newsEdit===n.id)newsReset()}catch(e){$('#newsStatus').textContent='Impossible d’enregistrer les modifications.'}};b.append(edit,del);a.append(d,b);root.append(a)}}
+
+  function renderNewsAdmin() {
+    /* 0.5.6 · liste des actualités en cartes avec photo */
+    if (!isAdminUser(user)) return;
+    const root = $("#newsAdminList");
+    root.replaceChildren();
+    const rows = newsRead().slice().sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+    const count = document.getElementById("ppqNewsCount");
+    if (count) count.textContent = rows.length ? rows.length + " publiée" + (rows.length > 1 ? "s" : "") + " · les 4 plus récentes sont affichées sur l’accueil" : "";
+    if (!rows.length) root.append(newsEl("p", "Aucune actualité publiée.", "hint ppq-news-empty"));
+    rows.forEach((n, i) => {
+      const a = newsEl("article", "", "news-admin-entry ppq-news-card"),
+        b = newsEl("div", "", "record-actions");
+      const src = newsPhotos[n.photo] || (/^data:image\/jpeg;base64,/.test(n.photo || "") ? n.photo : "");
+      const thumb = newsEl("div", "", "ppq-news-thumb");
+      if (src) { const im = newsEl("img"); im.src = src; im.alt = ""; im.loading = "lazy"; thumb.append(im); }
+      else thumb.classList.add("is-empty");
+      const d = newsEl("div", "", "ppq-news-body");
+      const meta = newsEl("p", [n.category, newsDateText(n)].filter(Boolean).join(" · "), "hint");
+      d.append(meta, newsEl("h4", n.title), newsEl("p", n.text, "ppq-news-excerpt"));
+      if (i < 4) d.prepend(newsEl("span", "Sur l’accueil", "status-pill good ppq-news-live"));
+      const edit = newsEl("button", "Modifier", "btn small");
+      edit.type = "button";
+      edit.onclick = () => {
+        if (!isAdminUser(user)) return;
+        newsEdit = n.id;
+        $("#newsTitle").value = n.title;
+        $("#newsCategory").value = n.category;
+        $("#newsDate").value = n.date || new Date().toISOString().slice(0, 10);
+        $("#newsText").value = n.text;
+        $("#newsPhoto").value = "";
+        const preview = $("#ppqNewsPreview");
+        if (preview) {
+          preview.hidden = !src;
+          if (src) preview.src = src;
+          else preview.removeAttribute("src");
+        }
+        $("#newsCancel").hidden = false;
+        $("#newsFormTitle").textContent = "Modifier l’actualité";
+        $("#newsForm").querySelector("[type=submit]").textContent = "Enregistrer";
+        window.ppqNewsOpenForm?.("news");
+      };
+      const del = newsEl("button", "Supprimer", "btn small ppq-news-danger");
+      del.type = "button";
+      del.onclick = async () => {
+        if (!isAdminUser(user) || !confirm("Supprimer cette actualité ?")) return;
+        try {
+          await newsWrite("news_delete", { id: n.id });
+          if (newsEdit === n.id) newsReset();
+        } catch (e) {
+          $("#newsStatus").textContent = "Impossible d’enregistrer les modifications.";
+        }
+      };
+      b.append(edit, del);
+      d.append(b);
+      a.append(thumb, d);
+      root.append(a);
+    });
+  }
+
+
 async function newsImage(file){if(!file)return null;if(file.size>5*1024*1024||!['image/jpeg','image/png','image/webp'].includes(file.type))throw Error('Choisissez une image JPEG, PNG ou WebP de 5 Mo maximum.');const url=URL.createObjectURL(file);try{const im=new Image();im.src=url;await im.decode();const scale=Math.min(1,900/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*scale));c.height=Math.max(1,Math.round(im.height*scale));const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.76)}finally{URL.revokeObjectURL(url)}}
 const newsPreview=node('img',null,null);newsPreview.id='ppqNewsPreview';newsPreview.alt='Aperçu de la photo de l’actualité';newsPreview.hidden=true;$('#newsPhoto').after(newsPreview);let previewSeq=0;$('#newsPhoto').addEventListener('change',async()=>{const seq=++previewSeq,file=$('#newsPhoto').files[0];if(!file){newsPreview.hidden=true;newsPreview.removeAttribute('src');return;}try{const src=await newsImage(file);if(seq!==previewSeq||$('#newsPhoto').files[0]!==file)return;newsPreview.src=src;newsPreview.hidden=false;}catch(e){if(seq===previewSeq){newsPreview.hidden=true;$('#newsStatus').textContent=e.message;}}});$('#newsCancel').onclick=newsReset;$('#newsForm').addEventListener('submit',async e=>{e.preventDefault();if(!isAdminUser(user))return;const status=$('#newsStatus');const btn=e.target.querySelector('[type=submit]');btn.disabled=true;try{const editing=newsEdit;const title=$('#newsTitle').value.trim(),category=$('#newsCategory').value.trim(),date=$('#newsDate').value,text=$('#newsText').value.trim();if(!title||!category||!date||!text)throw Error('Complétez les champs.');const photo=await newsImage($('#newsPhoto').files[0]);if(!isAdminUser(user))return;const rows=newsRead();const old=rows.find(x=>x.id===editing);const n={id:editing||'news-'+Date.now(),title,category,date,text,photo:photo||(old&&old.photo)||'',demo:false};await newsWrite('news_save',{entry:JSON.stringify(n)});newsReset();status.textContent='Actualité enregistrée.'}catch(e){status.textContent=e.message||'Enregistrement impossible (stockage local plein).'}finally{btn.disabled=false}});newsReset();renderNewsHome();loadNews().catch(console.warn);
 
@@ -204,10 +264,265 @@ function openPollResults(p){const d=pollDialog(p.title);pollEl('p',p.count+' par
 function openPollEditor(p=null){const locked=!!p&&(p.closed||p.count>0);const d=pollDialog(p?'Modifier le sondage':'Créer un sondage');const f=pollEl('form',null,d);f.className='poll-form';const title=pollField(f,'Question / titre');title.required=true;title.maxLength=120;const desc=pollField(f,'Informations complémentaires (facultatif)','textarea');desc.rows=3;desc.maxLength=1000;const end=pollField(f,'Date et heure de clôture (heure de Paris)');end.type='datetime-local';end.required=true;const mode=pollField(f,'Type de réponse','select');for(const [v,label] of [['single','Réponse unique'],['multiple','Réponses multiples']]){const opt=pollEl('option',label,mode);opt.value=v;}mode.value=p?.multiple===false?'single':'multiple';mode.disabled=locked;title.value=p?.title||'';desc.value=p?.description||'';if(p){const parts=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(p.end*1000));end.value=parts.replace(' ','T');end.disabled=p.closed;}pollEl('strong','Réponses proposées',f);const rows=pollEl('div',null,f);function add(value=""){if(rows.children.length>=20)return;const row=pollEl('div',null,rows);row.className='poll-option-row';const inp=pollEl('input',null,row);inp.required=true;inp.maxLength=150;inp.placeholder='Réponse proposée';inp.value=value;inp.disabled=locked;if(!locked)pollButton(row,'×',()=>{if(rows.children.length>2)row.remove();});}(p?.options||['','']).forEach(add);if(!locked)pollButton(f,'+ Ajouter une réponse',()=>add());else pollEl('p','Les choix et le type de réponse sont verrouillés pour préserver les votes existants ou clôturés.',f);pollEl('p','Les membres pourront également ajouter une réponse libre.',f);const b=pollEl('button',p?'Enregistrer les modifications':'Publier le sondage',f);b.type='submit';b.className='btn primary';const status=pollEl('p','',f);status.setAttribute('role','status');f.onsubmit=async e=>{e.preventDefault();b.disabled=true;try{await api(p?'poll_update':'poll_create',{...(p?{id:p.id}:{}),title:title.value,description:desc.value,end:end.value,multiple:mode.value==='multiple'?'1':'0',options:JSON.stringify([...rows.querySelectorAll('input')].map(x=>x.value))});d.close();await loadPolls();}catch(e){status.textContent=e.message;}finally{b.disabled=false;}};}
 
 
-async function mechanicsEditor(task=false){if(!user||(task&&!hasRight(user,'access_mechanics')))return;let machines;try{machines=(await api('fleet_list')).fleet.filter(m=>m.active);}catch(e){alert(e.message);return;}const d=pollDialog(task?'Créer une tâche':'Petit Bobo'),f=pollEl('form',null,d);if(!task)d.classList.add('petit-bobo-dialog');f.className='poll-form';const name=pollField(f,task?'Intitulé de la tâche':'Intitulé du problème');name.required=true;name.maxLength=240;name.placeholder=task?'Ex. Nettoyer le hangar':'Ex. Verrière difficile à fermer';const aircraft=pollField(f,'Machine ou matériel','select');aircraft.required=!task;pollEl('option',task?'Sans machine particulière':'Choisir une machine',aircraft).value='';for(const m of machines)pollEl('option',m.reg+(m.model&&m.model!==m.reg?' · '+m.model:''),aircraft).value=m.reg;const desc=pollField(f,task?'Description de la tâche':'Description du problème','textarea');desc.required=true;desc.rows=4;desc.maxLength=3000;if(!task)pollEl('p','Un signalement ne remplace pas les procédures de sécurité du club. En cas de doute sur la navigabilité, prévenez le responsable avant tout vol.',f).className='hint';const status=pollEl('p','',f);status.setAttribute('role','status');const b=pollEl('button',task?'Créer la tâche':'Envoyer le signalement',f);b.className='btn primary';b.type='submit';f.onsubmit=async e=>{e.preventDefault();b.disabled=true;try{await api(task?'mechanics_task':'mechanics_report',{title:name.value,aircraft:aircraft.value,description:desc.value});d.close();if(tab==='mechanics')await loadMechanics();}catch(e){status.textContent=e.message;}finally{b.disabled=false;}};}
-$('#mechanicsReport').onclick=()=>mechanicsEditor();
-function mechRenderItem(root,x,manage=false){const a=pollEl('article',null,root);a.className=manage?'mech-item':'poll-admin-card';const heading=pollEl('div',null,a);heading.className='mech-item-heading';if(x.aircraft)pollEl('span',x.aircraft,heading).className='mech-machine';pollEl('h4',x.title||'Petit Bobo',heading);const desc=pollEl('p',x.description,a);desc.style.whiteSpace='pre-wrap';desc.style.overflowWrap='anywhere';if(manage){pollEl('p','Déclaré par '+(x.reporter||'Membre')+' · '+new Date(x.created_at*1000).toLocaleString('fr-FR')+(x.done_at?' · Traité le '+new Date(x.done_at*1000).toLocaleString('fr-FR'):''),a).className='hint';const actions=pollEl('div',null,a);actions.className='mech-item-actions';if(!x.done_at)pollButton(actions,'Marquer comme traité',async()=>{try{await api('mechanics_done',{id:x.id});await loadMechanics();}catch(e){alert(e.message);}});const del=pollButton(actions,'Supprimer',async()=>{if(!confirm('Supprimer définitivement cet élément ? Cette action est irréversible.'))return;del.disabled=true;try{await api('mechanics_delete',{id:x.id});await loadMechanics();}catch(e){del.disabled=false;alert(e.message);}});del.classList.add('mech-delete');}}
-async function loadMechanics(){const root=$('#mechanicsRoot'),uid=user?.id;root.replaceChildren();if(!hasRight(user,'access_mechanics'))return;pollEl('p','Chargement…',root);try{const data=await api('mechanics_list');if(user?.id!==uid||tab!=='mechanics')return;root.replaceChildren();const availability=pollEl('section',null,root);availability.className='admin-surface mech-section';availability.classList.add('mech-fleet');const fleet=data.fleet.filter(m=>m.active&&m.category!=='MATERIEL').map(m=>m.reg);const unavailable=fleet.filter(x=>data.unavailable?.[x]).length;const header=pollEl('div',null,availability);header.className='mech-section-head';pollEl('h3','Disponibilité des machines',header);if(isAdminUser(user))pollButton(header,'Gérer le parc',()=>openFleetManager(root,data.fleet),true);const stats=pollEl('div',null,header);stats.className='mech-stats';pollEl('span',(fleet.length-unavailable)+' disponibles',stats).className='mech-good';pollEl('span',unavailable+' indisponibles',stats).className='mech-bad';const search=pollEl('input',null,availability);search.type='search';search.placeholder='Rechercher une machine';search.setAttribute('aria-label','Rechercher une machine');search.className='mech-search';const grid=pollEl('div',null,availability);grid.className='mech-fleet-grid';search.oninput=()=>{for(const row of grid.children)row.hidden=!row.dataset.reg.includes(search.value.trim().toUpperCase());};for(const reg of fleet){const blocked=data.unavailable?.[reg],row=pollEl('div',null,grid);row.className='mech-availability-row';row.dataset.reg=reg;row.dataset.blocked=String(!!blocked);pollEl('strong',reg,row);const machine=data.fleet.find(m=>m.reg===reg);pollEl('small',machine?.model||'Type à renseigner',row).className='hint';pollEl('span',blocked?'Indisponible':'Disponible',row).className='mech-state';if(blocked?.reason)pollEl('p',blocked.reason,row).className='mech-reason';pollButton(row,blocked?'Rendre disponible':'Arrêter',async()=>{let reason='';if(!blocked){reason=prompt('Motif de l’indisponibilité (facultatif)','');if(reason===null)return;}else if(!confirm('Confirmer la remise à disposition de '+reg+' ?'))return;try{await api('mechanics_availability',{aircraft:reg,unavailable:blocked?'0':'1',reason});await loadMechanics();}catch(e){alert(e.message);}});}for(const [kind,title] of [['report','Petits Bobos'],['task','Tâches à faire']]){const section=pollEl('section',null,root);section.className='admin-surface mech-section';const active=data.items.filter(x=>x.kind===kind&&!x.done_at);const head=pollEl('div',null,section);head.className='mech-section-head';const label=pollEl('div',null,head);pollEl('h3',title,label);pollEl('p',active.length+' à traiter',label).className='hint';if(kind==='task')pollButton(head,'+ Créer une tâche',()=>mechanicsEditor(true),true);else pollButton(head,'+ Signaler un bobo',()=>mechanicsEditor(),true);const list=pollEl('div',null,section);list.className='mech-scroll';if(!active.length)pollEl('p','Aucun élément à traiter.',list).className='hint';active.forEach(x=>mechRenderItem(list,x,true));const archives=pollEl('details',null,section);archives.className='mech-archives';const done=data.items.filter(x=>x.kind===kind&&x.done_at);pollEl('summary','Archives ('+done.length+')',archives);const archiveList=pollEl('div',null,archives);archiveList.className='mech-scroll mech-scroll-archive';if(!done.length)pollEl('p','Aucun élément archivé.',archiveList).className='hint';done.forEach(x=>mechRenderItem(archiveList,x,true));}}catch(e){root.replaceChildren();pollEl('p',e.message,root);}}
+
+  /* 0.5.5 · Mécanique : parc par catégorie, filtres, fiches claires */
+  async function mechanicsEditor(task = false, preset = "") {
+    if (!user || (task && !hasRight(user, "access_mechanics"))) return;
+    let machines;
+    try { machines = (await api("fleet_list")).fleet.filter((m) => m.active); } catch (e) { alert(e.message); return; }
+    const d = pollDialog(task ? "Nouvelle tâche" : "Signaler un Petit Bobo"),
+      f = pollEl("form", null, d);
+    if (!task) d.classList.add("petit-bobo-dialog");
+    f.className = "poll-form";
+    const aircraft = pollField(f, "Machine ou matériel", "select");
+    aircraft.required = !task;
+    pollEl("option", task ? "Sans machine particulière" : "Choisir une machine", aircraft).value = "";
+    const cats = { PLANEUR: "Planeurs", TMG: "Motoplaneurs", REMORQUEUR: "Remorqueurs", MATERIEL: "Matériel au sol" };
+    for (const [c, label] of Object.entries(cats)) {
+      const list = machines.filter((m) => (m.category || "PLANEUR") === c);
+      if (!list.length) continue;
+      const g = pollEl("optgroup", null, aircraft);
+      g.label = label;
+      for (const m of list) pollEl("option", m.reg + (m.model && m.model !== m.reg ? " · " + m.model : ""), g).value = m.reg;
+    }
+    aircraft.value = preset;
+    const name = pollField(f, task ? "Intitulé de la tâche" : "Intitulé du problème");
+    name.required = true;
+    name.maxLength = 240;
+    name.placeholder = task ? "Ex. Nettoyer le hangar" : "Ex. Verrière difficile à fermer";
+    const desc = pollField(f, task ? "Description de la tâche" : "Description du problème", "textarea");
+    desc.required = true;
+    desc.rows = 4;
+    desc.maxLength = 3000;
+    if (!task) pollEl("p", "Un signalement ne remplace pas les procédures de sécurité du club. En cas de doute sur la navigabilité, prévenez le responsable avant tout vol.", f).className = "hint";
+    const status = pollEl("p", "", f);
+    status.setAttribute("role", "status");
+    const b = pollEl("button", task ? "Créer la tâche" : "Envoyer le signalement", f);
+    b.className = "btn primary";
+    b.type = "submit";
+    f.onsubmit = async (e) => {
+      e.preventDefault();
+      b.disabled = true;
+      try {
+        await api(task ? "mechanics_task" : "mechanics_report", { title: name.value, aircraft: aircraft.value, description: desc.value });
+        d.close();
+        if (tab === "mechanics") await loadMechanics();
+      } catch (e) { status.textContent = e.message; } finally { b.disabled = false; }
+    };
+    (preset ? name : aircraft).focus();
+  }
+  $("#mechanicsReport").onclick = () => mechanicsEditor();
+  const mechAgo = (ts) => {
+    const days = Math.floor((Date.now() / 1000 - ts) / 86400);
+    return days <= 0 ? "aujourd’hui" : days === 1 ? "hier" : days < 31 ? "il y a " + days + " j" : new Date(ts * 1000).toLocaleDateString("fr-FR");
+  };
+  function mechAvailabilityDialog(reg, blocked) {
+    const d = pollDialog(blocked ? "Remettre " + reg + " en service" : "Arrêter " + reg),
+      f = pollEl("form", null, d);
+    f.className = "poll-form";
+    let reason = null;
+    if (blocked) pollEl("p", blocked.reason ? "Motif de l’arrêt : " + blocked.reason : "Machine arrêtée sans motif.", f).className = "hint";
+    else {
+      reason = pollField(f, "Motif (facultatif)");
+      reason.maxLength = 240;
+      reason.placeholder = "Ex. Visite annuelle, pneu à changer…";
+    }
+    const status = pollEl("p", "", f);
+    status.setAttribute("role", "status");
+    const b = pollEl("button", blocked ? "Remettre en service" : "Arrêter la machine", f);
+    b.className = "btn primary";
+    b.type = "submit";
+    f.onsubmit = async (e) => {
+      e.preventDefault();
+      b.disabled = true;
+      try {
+        await api("mechanics_availability", { aircraft: reg, unavailable: blocked ? "0" : "1", reason: reason?.value || "" });
+        d.close();
+        await loadMechanics();
+      } catch (err) { status.textContent = err.message; } finally { b.disabled = false; }
+    };
+    reason?.focus();
+  }
+  function mechRenderItem(root, x, manage = false, ctx = null) {
+    const a = pollEl("article", null, root);
+    a.className = manage ? "mech-item" : "poll-admin-card";
+    if (x.done_at) a.classList.add("is-done");
+    const heading = pollEl("div", null, a);
+    heading.className = "mech-item-heading";
+    if (x.aircraft) {
+      const chip = pollEl(ctx ? "button" : "span", x.aircraft, heading);
+      chip.className = "mech-machine";
+      if (ctx) { chip.type = "button"; chip.title = "Voir les éléments de " + x.aircraft; chip.onclick = () => ctx.filterMachine(x.aircraft); }
+    }
+    pollEl("h4", x.title || "Petit Bobo", heading);
+    if (x.description) {
+      const desc = pollEl("p", x.description, a);
+      desc.className = "mech-desc";
+    }
+    if (!manage) return;
+    pollEl("p", (x.reporter || "Membre") + " · " + mechAgo(x.created_at) + (x.done_at ? " · traité le " + new Date(x.done_at * 1000).toLocaleDateString("fr-FR") : ""), a).className = "hint mech-meta";
+    const actions = pollEl("div", null, a);
+    actions.className = "mech-item-actions";
+    if (!x.done_at) {
+      pollButton(actions, "Marquer comme traité", async () => {
+        try { await api("mechanics_done", { id: x.id }); await loadMechanics(); } catch (e) { alert(e.message); }
+      });
+      if (ctx && x.kind === "report" && x.aircraft && ctx.fleet.includes(x.aircraft) && !ctx.unavailable[x.aircraft])
+        pollButton(actions, "Arrêter " + x.aircraft, () => mechAvailabilityDialog(x.aircraft, null));
+    }
+    const del = pollButton(actions, "Supprimer", async () => {
+      if (!confirm("Supprimer définitivement cet élément ? Cette action est irréversible.")) return;
+      del.disabled = true;
+      try { await api("mechanics_delete", { id: x.id }); await loadMechanics(); } catch (e) { del.disabled = false; alert(e.message); }
+    });
+    del.classList.add("mech-delete");
+  }
+  let mechFilter = { state: "all", q: "", machine: "" };
+  async function loadMechanics() {
+    const root = $("#mechanicsRoot"), uid = user?.id;
+    if (!hasRight(user, "access_mechanics")) { root.replaceChildren(); return; }
+    if (!root.children.length) pollEl("p", "Chargement…", root);
+    try {
+      const data = await api("mechanics_list");
+      if (user?.id !== uid || tab !== "mechanics") return;
+      root.replaceChildren();
+      root.classList.add("mech-v2");
+      const unavailable = data.unavailable || {};
+      const machines = data.fleet.filter((m) => m.active && m.category !== "MATERIEL");
+      const fleet = machines.map((m) => m.reg);
+      const open = data.items.filter((x) => !x.done_at);
+      const openBy = (reg) => open.filter((x) => x.aircraft === reg && x.kind === "report").length;
+      const ctx = { fleet, unavailable, filterMachine: (reg) => { mechFilter.machine = mechFilter.machine === reg ? "" : reg; paintLists(); lists.scrollIntoView({ block: "start", behavior: "smooth" }); } };
+      /* Parc */
+      const park = pollEl("section", null, root);
+      park.className = "admin-surface mech-section mech-fleet";
+      const head = pollEl("div", null, park);
+      head.className = "mech-section-head";
+      const title = pollEl("div", null, head);
+      pollEl("h3", "Disponibilité des machines", title);
+      const nb = fleet.filter((r) => unavailable[r]).length;
+      pollEl("p", fleet.length - nb + " en service · " + nb + " arrêtée" + (nb > 1 ? "s" : ""), title).className = "hint";
+      const tools = pollEl("div", null, head);
+      tools.className = "mech-tools";
+      const search = pollEl("input", null, tools);
+      search.type = "search";
+      search.placeholder = "Rechercher une machine";
+      search.setAttribute("aria-label", "Rechercher une machine");
+      search.className = "mech-search";
+      search.value = mechFilter.q;
+      if (isAdminUser(user)) pollButton(tools, "Gérer le parc", () => openFleetManager(root, data.fleet));
+      const kpis = pollEl("div", null, park);
+      kpis.className = "member-dashboard mech-kpis";
+      const states = [["all", "Machines", fleet.length], ["ok", "En service", fleet.length - nb], ["off", "Arrêtées", nb], ["bobo", "Avec un bobo ouvert", fleet.filter((r) => openBy(r)).length]];
+      for (const [key, label, n] of states) {
+        const k = pollEl("button", null, kpis);
+        k.type = "button";
+        k.className = "admin-kpi member-filter-kpi";
+        k.dataset.state = key;
+        k.setAttribute("aria-pressed", String(mechFilter.state === key));
+        pollEl("b", String(n), k);
+        pollEl("span", label, k);
+        k.onclick = () => { mechFilter.state = mechFilter.state === key ? "all" : key; paintFleet(); };
+      }
+      const groups = pollEl("div", null, park);
+      groups.className = "mech-groups";
+      const cats = [["PLANEUR", "Planeurs"], ["TMG", "Motoplaneurs"], ["REMORQUEUR", "Remorqueurs"]];
+      const paintFleet = () => {
+        for (const k of kpis.children) k.setAttribute("aria-pressed", String(mechFilter.state === k.dataset.state));
+        groups.replaceChildren();
+        const q = mechFilter.q.trim().toUpperCase();
+        let shown = 0;
+        for (const [c, label] of [...cats, ["", "Autres"]]) {
+          const list = machines.filter((m) => (c ? m.category === c : !cats.some(([k]) => k === m.category))).filter((m) => {
+            const off = !!unavailable[m.reg];
+            if (mechFilter.state === "ok" && off) return false;
+            if (mechFilter.state === "off" && !off) return false;
+            if (mechFilter.state === "bobo" && !openBy(m.reg)) return false;
+            return !q || (m.reg + " " + (m.model || "")).toUpperCase().includes(q);
+          });
+          if (!list.length) continue;
+          shown += list.length;
+          const g = pollEl("div", null, groups);
+          pollEl("h4", label, g).className = "mech-group-title";
+          const grid = pollEl("div", null, g);
+          grid.className = "mech-fleet-grid";
+          for (const m of list) {
+            const blocked = unavailable[m.reg], row = pollEl("article", null, grid);
+            row.className = "mech-availability-row";
+            row.dataset.reg = m.reg;
+            row.dataset.blocked = String(!!blocked);
+            const top = pollEl("div", null, row);
+            top.className = "mech-row-top";
+            pollEl("strong", m.reg, top);
+            const st = pollEl("span", blocked ? "Arrêtée" : "En service", top);
+            st.className = "status-pill " + (blocked ? "wait mech-off" : "good");
+            const line = pollEl("div", null, row);
+            line.className = "mech-row-line";
+            const info = pollEl("small", null, line);
+            info.className = "hint";
+            info.textContent = (m.model || "Type à renseigner") + (blocked?.reason ? " · " + blocked.reason : "");
+            if (blocked?.reason) info.title = blocked.reason;
+            const n = openBy(m.reg);
+            if (n) {
+              const link = pollEl("button", n + " bobo" + (n > 1 ? "s" : ""), line);
+              link.type = "button";
+              link.className = "mech-bobo-link";
+              link.title = "Voir les bobos ouverts de " + m.reg;
+              link.onclick = () => ctx.filterMachine(m.reg);
+            }
+            const acts = line;
+            pollButton(acts, blocked ? "Remettre en service" : "Arrêter", () => mechAvailabilityDialog(m.reg, blocked)).classList.add("mech-row-btn");
+          }
+        }
+        if (!shown) pollEl("p", "Aucune machine ne correspond.", groups).className = "hint";
+      };
+      search.oninput = () => { mechFilter.q = search.value; paintFleet(); };
+      paintFleet();
+      /* Bobos et tâches */
+      const lists = pollEl("div", null, root);
+      lists.className = "mech-lists";
+      const paintLists = () => {
+        lists.replaceChildren();
+        for (const [kind, title] of [["report", "Petits Bobos"], ["task", "Tâches à faire"]]) {
+          const section = pollEl("section", null, lists);
+          section.className = "admin-surface mech-section";
+          const mine = data.items.filter((x) => x.kind === kind && (!mechFilter.machine || x.aircraft === mechFilter.machine));
+          const active = mine.filter((x) => !x.done_at).sort((a, b) => b.created_at - a.created_at);
+          const done = mine.filter((x) => x.done_at).sort((a, b) => b.done_at - a.done_at);
+          const h = pollEl("div", null, section);
+          h.className = "mech-section-head";
+          const label = pollEl("div", null, h);
+          pollEl("h3", title, label);
+          pollEl("p", active.length ? active.length + " à traiter" : "Rien à traiter", label).className = "hint";
+          pollButton(h, kind === "task" ? "+ Créer une tâche" : "+ Signaler un bobo", () => mechanicsEditor(kind === "task", mechFilter.machine), true);
+          if (mechFilter.machine) {
+            const chip = pollEl("button", "Machine : " + mechFilter.machine + " ×", section);
+            chip.type = "button";
+            chip.className = "mech-filter-chip";
+            chip.title = "Retirer le filtre";
+            chip.onclick = () => ctx.filterMachine(mechFilter.machine);
+          }
+          const list = pollEl("div", null, section);
+          list.className = "mech-scroll";
+          if (!active.length) pollEl("p", kind === "task" ? "Aucune tâche en attente." : "Aucun problème signalé.", list).className = "hint mech-empty";
+          active.forEach((x) => mechRenderItem(list, x, true, ctx));
+          const archives = pollEl("details", null, section);
+          archives.className = "mech-archives";
+          pollEl("summary", "Traités (" + done.length + ")", archives);
+          const archiveList = pollEl("div", null, archives);
+          archiveList.className = "mech-scroll mech-scroll-archive";
+          if (!done.length) pollEl("p", "Aucun élément traité.", archiveList).className = "hint";
+          done.forEach((x) => mechRenderItem(archiveList, x, true, ctx));
+        }
+      };
+      paintLists();
+    } catch (e) {
+      root.replaceChildren();
+      pollEl("p", e.message, root);
+    }
+  }
+
+
 window.ppqMechanicsBrief=async root=>{root.replaceChildren();pollEl('p','Chargement…',root);try{const data=await api('mechanics_brief');if(!root.isConnected)return;root.replaceChildren();for(const [kind,title] of [['report','Petits Bobos non traités'],['task','Tâches à faire']]){const section=pollEl('article',null,root);section.className='wxcard';pollEl('h3',title,section);const rows=data.items.filter(x=>x.kind===kind);if(!rows.length)pollEl('p','Aucun élément en cours.',section);rows.forEach(x=>mechRenderItem(section,x));}}catch(e){root.replaceChildren();pollEl('p','Impossible de charger les informations mécaniques : '+e.message,root);}};
 
 $('#pollCreate').onclick=()=>openPollEditor();
@@ -215,7 +530,7 @@ $('#pollCreate').onclick=()=>openPollEditor();
 async function loadFlightLog(){
  const root=$('#flightLogRoot'),uid=user?.id;root.replaceChildren();if(!tabAllowed(user,'flightlog'))return;pollEl('p','Chargement…',root);const data=await api('flight_log');if(user?.id!==uid||tab!=='flightlog')return;root.replaceChildren();
  const el=pollEl,filters=el('div',null,root);filters.className='log-filters';const field=(label)=>{const l=el('label',label,filters);return el('select',null,l)};const person=field('Membre'),mode=field('Carnet'),machine=field('Machine'),year=field('Année');const opt=(s,v,t)=>{el('option',t,s).value=String(v)};if(data.all)opt(person,'','Tous les membres');const names=new Map((data.members||[]).map(m=>[String(m.id),m.name]));if(data.all)for(const r of data.rows)for(const k of ['pilot','second','operator'])if(r[k+'_id']&&r[k+'_name'])names.set(String(r[k+'_id']),r[k+'_name']);[...names].sort((a,b)=>a[1].localeCompare(b[1],'fr')).forEach(([id,n])=>opt(person,id,n));if(!data.all){if(!names.has(String(uid)))opt(person,uid,'Mon carnet');person.value=String(uid);person.disabled=true;person.parentElement.hidden=true;}opt(mode,'glider','Planeur');function updateMode(){const allowed=data.all?data.members.some(m=>String(m.id)===person.value&&m.roles.includes('remorqueur')):data.can_air;const old=mode.value;mode.replaceChildren();opt(mode,'glider','Planeur');if(allowed)opt(mode,'airplane','Avion');mode.value=allowed&&old==='airplane'?'airplane':'glider';mode.parentElement.hidden=!allowed;}updateMode();opt(year,'','Toutes les années');[...new Set(data.rows.map(r=>r.date.slice(0,4)))].sort().reverse().forEach(x=>opt(year,x,x));if([...year.options].some(o=>o.value===data.today.slice(0,4)))year.value=data.today.slice(0,4);
- const stats=el('div',null,root);stats.className='log-stats'+(data.all?' log-admin-stats':'');const rec=el('details',null,root);rec.className='log-recency';rec.open=true;el('summary','Expérience récente',rec);const recbody=el('div',null,rec);const listTitle=el('h3','Historique des vols',root);listTitle.className='log-section-title';const wrap=el('div',null,root);wrap.className='log-table';const pager=el('div',null,root);pager.className='log-pager';const fmt=m=>Math.floor(m/60)+' h '+String(m%60).padStart(2,'0');const hm=s=>String(s||'').slice(0,5);const minutes=r=>{const t=s=>{const p=s.split(':').map(Number);return p[0]*60+p[1]};return Math.max(0,t(r.arrival)-t(r.departure))};const fr=d=>d.split('-').reverse().join('/');const crew=r=>[r.pilot_name,r.second_name||r.passenger].filter(Boolean).join(' / ');const tow=r=>r.launch==='Remorqué'&&Number(r.operator_id)>0;const cents=r=>r.hundredths!==''&&r.hundredths!=null&&/^\d+$/.test(String(r.hundredths))?Number(r.hundredths):null;const decimal=n=>(n/100).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' h';const air=()=>mode.value==='airplane';let current=[],page=0;const size=20;let heads=[];function cells(r){return air()?[fr(r.date),'F-GPPQ',r.operator_name,r.aircraft,cents(r)===null?'Non renseigné':String(cents(r)),cents(r)===null?'—':decimal(cents(r))]:[fr(r.date),r.aircraft,r.type,crew(r),r.launch,hm(r.departure),hm(r.arrival),fmt(minutes(r))]}
+ const stats=el('div',null,root);stats.className='log-stats'+(data.all?' log-admin-stats':'');const rec=el('details',null,root);rec.className='log-recency';rec.open=true;el('summary','Expérience récente',rec);const recbody=el('div',null,rec);const listTitle=el('h3','Historique des vols',root);listTitle.className='log-section-title';const wrap=el('div',null,root);wrap.className='log-table';const pager=el('div',null,root);pager.className='log-pager';const fmt=m=>Math.floor(m/60)+' h '+String(m%60).padStart(2,'0');const hm=s=>String(s||'').slice(0,5);const minutes=r=>{const t=s=>{const p=s.split(':').map(Number);return p[0]*60+p[1]};return Math.max(0,t(r.arrival)-t(r.departure))};const fr=d=>d.split('-').reverse().join('/');const crew=r=>[r.pilot_name,r.second_name||r.passenger].filter(Boolean).join(' / ');const tow=r=>r.launch==='Remorqué'&&Number(r.operator_id)>0;const cents=r=>r.hundredths!==''&&r.hundredths!=null&&/^\d+$/.test(String(r.hundredths))?Number(r.hundredths):null;const decimal=n=>(n/100).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' h';const air=()=>mode.value==='airplane';let current=[],page=0;const size=20;let heads=[];function cells(r){return air()?[fr(r.date),'F-GPPQ',r.operator_name,r.aircraft,cents(r)===null?'Non renseigné':String(cents(r)),cents(r)===null?'—':decimal(cents(r))]:[fr(r.date),r.aircraft,r.type==='VI'?'Vol découverte':r.type,crew(r),r.launch,hm(r.departure),hm(r.arrival),fmt(minutes(r))]}
  function stat(label,value,note){const c=el('div',null,stats);el('small',label,c);el('strong',value,c);if(note)el('span',note,c);if(data.all&&user?.is_superadmin&&label==='Temps sur la période'&&!air()){c.dataset.flightlogStatsTrigger='1';c.tabIndex=0;c.setAttribute('role','button');c.onclick=openDashboard;c.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openDashboard()}};}}
  function openDashboard(){if(!data.all||!user?.is_superadmin||air()||tab!=='flightlog')return;const surface=root.closest('.admin-surface');if(!surface)return;const old=root.querySelector('#flightLogStatsPage');if(old)old.remove();const children=[...root.children];const states=children.map(n=>n.hidden);children.forEach(n=>n.hidden=true);const panel=el('section',null,root);panel.id='flightLogStatsPage';const top=el('div',null,panel);top.className='stats-topbar';pollButton(top,'← Retour au carnet de vol',()=>{panel.remove();children.forEach((n,i)=>n.hidden=states[i]);});el('small',[year.value||'Toutes les années',person.value?person.options[person.selectedIndex].text:'Tous les membres',machine.value||'Toutes les machines'].join(' · '),top);const hero=el('div',null,panel);hero.className='stats-hero';el('small','ACTIVITÉ AÉRIENNE · LFNW',hero);el('h2','Statistiques de vol',hero);el('p','Analyse de tous les vols correspondant aux filtres du carnet.',hero);const rows=current.slice();const total=rows.reduce((n,r)=>n+minutes(r),0);const days=new Set(rows.map(r=>r.date)).size;const longest=rows.reduce((a,r)=>!a||minutes(r)>minutes(a)?r:a,null);const kpis=el('div',null,panel);kpis.className='stats-kpis';for(const [label,value,detail] of [['Heures de vol',fmt(total),rows.length+' vols'],['Durée moyenne',fmt(rows.length?Math.round(total/rows.length):0),'Par vol'],['Jours de vol',String(days),'Journées actives'],['Vol le plus long',longest?fmt(minutes(longest)):'—',longest?longest.aircraft+' · '+fr(longest.date):'Aucun vol']]){const card=el('article',null,kpis);el('small',label,card);el('strong',value,card);el('small',detail,card)}const grid=el('div',null,panel);grid.className='stats-grid';function section(title,wide=false){const a=el('article',null,grid);a.className='stats-panel'+(wide?' stats-wide':'');el('h3',title,a);return a}function groups(key){const map=new Map();for(const r of rows){const k=key(r)||'Non renseigné';const x=map.get(k)||{label:k,count:0,value:0};x.count++;x.value+=minutes(r);map.set(k,x)}return [...map.values()]}
  function bars(parent,items){if(!items.length){el('p','Aucun vol',parent);return}const list=el('div',null,parent);list.className='stats-bars';const max=Math.max(1,...items.map(x=>x.value));for(const x of items.sort((a,b)=>b.value-a.value)){const line=el('div',null,list);line.className='stats-bar-row';el('strong',x.label,line);const track=el('div',null,line);track.className='stats-bar-track';const fill=el('div',null,track);fill.className='stats-bar-fill';fill.style.width=(100*x.value/max)+'%';el('span',fmt(x.value)+' · '+x.count,line).className='stats-bar-value'}}
@@ -225,15 +540,15 @@ async function loadFlightLog(){
  function ranking(title,kind){const a=section(title),items=memberRanks(kind);if(!items.length){el('p','Aucune activité attribuée.',a).className='hint';return;}const list=el('div',null,a);list.className='stats-member-ranking';const max=Math.max(1,...items.map(x=>x.value));items.forEach((x,i)=>{const line=el('div',null,list);line.className='stats-rank-row';el('span',String(i+1),line).className='stats-rank-number';const info=el('div',null,line);el('strong',x.label,info);const track=el('div',null,info);track.className='stats-bar-track';const fill=el('div',null,track);fill.className='stats-bar-fill';fill.style.width=(100*x.value/max)+'%';const val=el('div',null,line);val.className='stats-rank-value';el('strong',kind==='tow'?decimal(x.value):kind==='winch'?x.count+' lancements':fmt(x.value),val);if(kind!=='winch')el('small',x.count+(kind==='tow'?' remorqués':' vols')+(x.missing?' · '+x.missing+' sans durée':''),val);});}
  ranking('Instructeurs · heures en instruction','instructor');ranking('Pilotes · heures en équipage','pilot');ranking('Remorqueurs · temps calculé','tow');ranking('Treuilleurs · nombre de treuillées','winch');panel.scrollIntoView({block:'start'});
  }
- function recent(){recbody.replaceChildren();const people=(data.members||[]).filter(m=>(m.roles.includes('emport_passager')||m.roles.includes('pilote_brevete')||m.roles.includes('instructeur')||m.roles.includes('eleve')||m.roles.includes('eleve_solo')||m.roles.includes('remorqueur')||m.roles.includes('pilote_vi'))&&(!person.value||String(m.id)===person.value));rec.hidden=air();if(rec.hidden)return;if(!people.length){el('p','Aucun suivi disponible',recbody);return;}const list=el('div',null,recbody);list.className='log-rec-list';const daynum=d=>Date.parse(d+'T00:00:00Z')/86400000;function shift(d,n){const [y,m,k]=d.split('-').map(Number),x=new Date(Date.UTC(y,m-1+n,1));x.setUTCDate(Math.min(k,new Date(Date.UTC(x.getUTCFullYear(),x.getUTCMonth()+1,0)).getUTCDate()));return x.toISOString().slice(0,10)}const cutoff=shift(data.today,-24);const icons={medical:'<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 3v6a5 5 0 0 0 10 0V3M5 3h2m6 0h2M10 14v2a4 4 0 0 0 8 0v-3"/><circle cx="18" cy="11" r="2"/></g>',passenger:'<circle cx="9" cy="7" r="3"/><circle cx="17" cy="8" r="2.5"/><path d="M2 19v-3a7 7 0 0 1 14 0v3H2zm16 0v-3c0-1.6-.4-3.1-1.3-4.4A5.2 5.2 0 0 1 23 17v2h-5z"/>',winch:'<path d="M2 11 22 2 17 22 11 15 7 19 8 13 19 5 6 12z"/>',tow:'<path d="M2 11 22 2 17 22 11 15 7 19 8 13 19 5 6 12z"/>' };for(const m of people){const line=el('div',null,list);line.className='log-rec-row log-qual-row'+(!data.all?' log-personal':'');if(data.all)el('strong',m.name,line);const group=el('div',null,line);group.className='log-qual-group';function symbol(key,label,count,min,expiry){const left=expiry?daynum(expiry)-daynum(data.today):NaN;const valid=count>=min&&Number.isFinite(left)&&left>=0;const state=key==='medical'&&!expiry?'unknown':!valid?'expired':left<30?'soon':'valid';const button=el('button',null,group);button.type='button';button.className='log-rec-icon';button.dataset.state=state;button.dataset.kind=key;button.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">'+icons[key]+'</svg>';const message=key==='medical'?(label+' · '+(expiry?(valid?'Date déclarée : ':'Expiré le ')+fr(expiry):'Non renseigné')+' · document déclaré'):label+' · '+count+' / '+min+' · '+(valid?'Jusqu’au '+fr(expiry):'Expérience récente insuffisante');button.title=message;button.setAttribute('aria-label',message);button.onclick=()=>{const old=line.querySelector('.log-qual-detail');if(old&&old.dataset.key===key){old.remove();return;}if(old)old.remove();const detail=el('div',message,line);detail.className='log-qual-detail';detail.dataset.key=key;detail.setAttribute('role','status');};}symbol('medical','Certificat médical',1,1,m.medical_expiry);if(m.roles.includes('emport_passager'))symbol('passenger','Emport de passagers',Number(m.passenger_count)||0,3,m.passenger_expiry);for(const [key,label,launch] of [['winch','Lancement au treuil','Treuil'],['tow','Lancement remorqué','Remorqué']]){if(!m.roles.includes('pilote_brevete')&&!m.roles.includes('instructeur'))continue;const dates=data.rows.filter(r=>String(r.pilot_id)===String(m.id)&&r.launch===launch&&['Solo','VI','À deux'].includes(r.type)&&!['F-CHCB','F-GPPQ'].includes(r.aircraft)&&r.date>=cutoff&&r.date<=data.today&&r.departure&&r.arrival).map(r=>r.date).sort().reverse();symbol(key,label,dates.length,5,dates[4]?shift(dates[4],24):null);}}}
+ function recent(){recbody.replaceChildren();const people=(data.members||[]).filter(m=>(m.roles.includes('emport_passager')||m.roles.includes('pilote_brevete')||m.roles.includes('instructeur')||m.roles.includes('eleve')||m.roles.includes('eleve_solo')||m.roles.includes('remorqueur')||m.roles.includes('pilote_vi'))&&(!person.value||String(m.id)===person.value));rec.hidden=air();if(rec.hidden)return;if(!people.length){el('p','Aucun suivi disponible',recbody);return;}const list=el('div',null,recbody);list.className='log-rec-list';const daynum=d=>Date.parse(d+'T00:00:00Z')/86400000;function shift(d,n){const [y,m,k]=d.split('-').map(Number),x=new Date(Date.UTC(y,m-1+n,1));x.setUTCDate(Math.min(k,new Date(Date.UTC(x.getUTCFullYear(),x.getUTCMonth()+1,0)).getUTCDate()));return x.toISOString().slice(0,10)}const cutoff=shift(data.today,-24);const icons={medical:'<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 3v6a5 5 0 0 0 10 0V3M5 3h2m6 0h2M10 14v2a4 4 0 0 0 8 0v-3"/><circle cx="18" cy="11" r="2"/></g>',passenger:'<circle cx="9" cy="7" r="3"/><circle cx="17" cy="8" r="2.5"/><path d="M2 19v-3a7 7 0 0 1 14 0v3H2zm16 0v-3c0-1.6-.4-3.1-1.3-4.4A5.2 5.2 0 0 1 23 17v2h-5z"/>',winch:'<path d="M2 11 22 2 17 22 11 15 7 19 8 13 19 5 6 12z"/>',tow:'<path d="M2 11 22 2 17 22 11 15 7 19 8 13 19 5 6 12z"/>' };for(const m of people){const line=el('div',null,list);line.className='log-rec-row log-qual-row'+(!data.all?' log-personal':'');if(data.all)el('strong',m.name,line);const group=el('div',null,line);group.className='log-qual-group';function symbol(key,label,count,min,expiry){const left=expiry?daynum(expiry)-daynum(data.today):NaN;const valid=count>=min&&Number.isFinite(left)&&left>=0;const state=key==='medical'&&!expiry?'unknown':!valid?'expired':left<30?'soon':'valid';const button=el('button',null,group);button.type='button';button.className='log-rec-icon';button.dataset.state=state;button.dataset.kind=key;button.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">'+icons[key]+'</svg>';if(!data.all){const t=el('span',null,button);t.className='log-rec-text';el('b',label,t);el('small',key==='medical'?(expiry?(valid?'Jusqu’au ':'Expiré le ')+fr(expiry):'Non renseigné'):count+' / '+min+(valid?' · jusqu’au '+fr(expiry):' · insuffisant'),t)}const message=key==='medical'?(label+' · '+(expiry?(valid?'Date déclarée : ':'Expiré le ')+fr(expiry):'Non renseigné')+' · document déclaré'):label+' · '+count+' / '+min+' · '+(valid?'Jusqu’au '+fr(expiry):'Expérience récente insuffisante');button.title=message;button.setAttribute('aria-label',message);button.onclick=()=>{const old=line.querySelector('.log-qual-detail');if(old&&old.dataset.key===key){old.remove();return;}if(old)old.remove();const detail=el('div',message,line);detail.className='log-qual-detail';detail.dataset.key=key;detail.setAttribute('role','status');};}symbol('medical','Certificat médical',1,1,m.medical_expiry);if(m.roles.includes('emport_passager'))symbol('passenger','Emport de passagers',Number(m.passenger_count)||0,3,m.passenger_expiry);for(const [key,label,launch] of [['winch','Lancement au treuil','Treuil'],['tow','Lancement remorqué','Remorqué']]){if(!m.roles.includes('pilote_brevete')&&!m.roles.includes('instructeur'))continue;const dates=data.rows.filter(r=>String(r.pilot_id)===String(m.id)&&r.launch===launch&&['Solo','VI','À deux'].includes(r.type)&&!['F-CHCB','F-GPPQ'].includes(r.aircraft)&&r.date>=cutoff&&r.date<=data.today&&r.departure&&r.arrival).map(r=>r.date).sort().reverse();symbol(key,label,dates.length,5,dates[4]?shift(dates[4],24):null);}}}
 
  function machines(){const old=machine.value;machine.replaceChildren();opt(machine,'','Toutes les machines');const regs=air()?['F-GPPQ']:[...new Set(data.rows.filter(r=>r.aircraft!=='F-GPPQ').map(r=>r.aircraft))].sort();regs.forEach(x=>opt(machine,x,x));if(regs.includes(old))machine.value=old}
- function draw(reset=true){if(reset)page=0;current=data.rows.filter(r=>(air()?tow(r)&&(!person.value||String(r.operator_id)===person.value):r.aircraft!=='F-GPPQ'&&(!person.value||['pilot_id','second_id'].some(k=>String(r[k])===person.value)))&&(!machine.value||(air()?machine.value==='F-GPPQ':r.aircraft===machine.value))&&(!year.value||r.date.startsWith(year.value)));heads=air()?['Date','Avion','Remorqueur','Planeur remorqué','Centièmes','Temps calculé']:['Date','Machine','Type de vol','Équipage','Lancement','Départ','Arrivée','Durée'];stats.replaceChildren();stats.classList.toggle('log-glider-stats',!air());rec.hidden=air();stat(air()?'Remorqués':'Vols',String(current.length));if(air()){const sum=rs=>rs.reduce((n,r)=>n+(cents(r)??0),0);const day=current.filter(r=>r.date===data.today);stat('Temps sur la période',decimal(sum(current)));stat('Aujourd’hui',decimal(sum(day)),day.length+' remorqué(s) · temps issu des centièmes');}else{stat('Temps sur la période',fmt(current.reduce((n,r)=>n+minutes(r),0)));stats.append(rec)}recent();wrap.replaceChildren();pager.replaceChildren();if(!current.length){el('p','Aucun vol correspondant.',wrap);return}const table=el('table',null,wrap),tr=el('tr',null,el('thead',null,table));heads.forEach(t=>el('th',t,tr));const body=el('tbody',null,table);let last='';for(const r of current.slice(page*size,(page+1)*size)){if(air()&&r.date!==last){last=r.date;const group=el('tr',null,body);group.className='log-day';const daily=current.filter(x=>x.date===r.date);const cell=el('td',fr(r.date)+' · '+daily.length+' remorqué(s) · '+decimal(daily.reduce((n,x)=>n+(cents(x)??0),0))+' renseignées',group);cell.colSpan=heads.length}const line=el('tr',null,body);cells(r).forEach((v,i)=>{const cell=el('td',v==null||v===''?'—':String(v),line);cell.dataset.label=heads[i]})}const pages=Math.ceil(current.length/size);pager.setAttribute('aria-label','Pagination du carnet de vol');const nums=new Set([0,pages-1]);for(let k=Math.max(0,page-2);k<=Math.min(pages-1,page+2);k++)nums.add(k);let lastNum=-1;for(const k of [...nums].sort((a,b)=>a-b)){if(lastNum>=0&&k>lastNum+1)el('span','…',pager);const b=pollButton(pager,String(k+1),()=>{page=k;draw(false)});b.setAttribute('aria-label','Page '+(k+1));if(k===page){b.setAttribute('aria-current','page');b.classList.add('primary');}lastNum=k;} }
+ function draw(reset=true){if(reset)page=0;current=data.rows.filter(r=>(air()?tow(r)&&(!person.value||String(r.operator_id)===person.value):r.aircraft!=='F-GPPQ'&&(!person.value||['pilot_id','second_id'].some(k=>String(r[k])===person.value)))&&(!machine.value||(air()?machine.value==='F-GPPQ':r.aircraft===machine.value))&&(!year.value||r.date.startsWith(year.value)));heads=air()?['Date','Avion','Remorqueur','Planeur remorqué','Centièmes','Temps calculé']:['Date','Machine','Type de vol','Équipage','Lancement','Départ','Arrivée','Durée'];stats.replaceChildren();stats.classList.toggle('log-glider-stats',!air());rec.hidden=air();stat(air()?'Remorqués':'Vols',String(current.length));if(air()){const sum=rs=>rs.reduce((n,r)=>n+(cents(r)??0),0);const day=current.filter(r=>r.date===data.today);stat('Temps sur la période',decimal(sum(current)));stat('Aujourd’hui',decimal(sum(day)),day.length+' remorqué(s) · temps issu des centièmes');}else{stat('Temps sur la période',fmt(current.reduce((n,r)=>n+minutes(r),0)));if(!data.all){const own=data.rows.filter(r=>r.aircraft!=='F-GPPQ');const last=own[0];const ago=last?Math.round((Date.parse(data.today+'T00:00:00Z')-Date.parse(last.date+'T00:00:00Z'))/86400000):0;stat('Dernier vol',last?fr(last.date):'—',last?(ago===0?'Aujourd’hui':ago===1?'Hier':'Il y a '+ago+' jours')+' · '+last.aircraft:'Aucun vol enregistré');const y1=new Date(Date.parse(data.today+'T00:00:00Z')-365*86400000).toISOString().slice(0,10);const year12=own.filter(r=>r.date>y1);stat('12 derniers mois',fmt(year12.reduce((n,r)=>n+minutes(r),0)),year12.length+' vol'+(year12.length>1?'s':'')+' · total carnet '+fmt(own.reduce((n,r)=>n+minutes(r),0)))}stats.append(rec)}recent();wrap.replaceChildren();pager.replaceChildren();if(!current.length){el('p','Aucun vol correspondant.',wrap);return}const table=el('table',null,wrap),tr=el('tr',null,el('thead',null,table));heads.forEach(t=>el('th',t,tr));const body=el('tbody',null,table);let last='';for(const r of current.slice(page*size,(page+1)*size)){if(air()&&r.date!==last){last=r.date;const group=el('tr',null,body);group.className='log-day';const daily=current.filter(x=>x.date===r.date);const cell=el('td',fr(r.date)+' · '+daily.length+' remorqué(s) · '+decimal(daily.reduce((n,x)=>n+(cents(x)??0),0))+' renseignées',group);cell.colSpan=heads.length}const line=el('tr',null,body);cells(r).forEach((v,i)=>{const cell=el('td',v==null||v===''?'—':String(v),line);cell.dataset.label=heads[i]});if(data.all&&user?.is_admin&&window.ppqBoardEditFlight){line.classList.add('log-edit');line.tabIndex=0;line.title='Modifier ce vol';const edit=()=>window.ppqBoardEditFlight(r.date,r.id,async()=>{try{const d=await api('flight_log');if(tab!=='flightlog')return;data.rows=d.rows;machines();draw(false)}catch(e){}});line.onclick=edit;line.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();edit()}}}}const pages=Math.ceil(current.length/size);pager.setAttribute('aria-label','Pagination du carnet de vol');const nums=new Set([0,pages-1]);for(let k=Math.max(0,page-2);k<=Math.min(pages-1,page+2);k++)nums.add(k);let lastNum=-1;for(const k of [...nums].sort((a,b)=>a-b)){if(lastNum>=0&&k>lastNum+1)el('span','…',pager);const b=pollButton(pager,String(k+1),()=>{page=k;draw(false)});b.setAttribute('aria-label','Page '+(k+1));if(k===page){b.setAttribute('aria-current','page');b.classList.add('primary');}lastNum=k;} }
  pollButton(filters,'Exporter CSV',()=>{const quote=v=>'"'+String(v??'').replace(/^[=+\-@\t\r]/,"'$&").replace(/"/g,'""')+'"';const csv='\ufeff'+[heads,...current.map(cells)].map(x=>x.map(quote).join(';')).join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='carnet-'+mode.value+'-puivert.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});mode.onchange=()=>{machines();draw()};person.onchange=()=>{updateMode();machines();draw()};for(const x of [machine,year])x.onchange=()=>draw();machines();draw();
 }
 
-window.ppqBoardRoute421=()=>{if(!hasRight(user,'access_board'))return;tab='board';memberRouteWrite('board');document.querySelectorAll('[data-admin-page]').forEach(p=>p.hidden=true);};
-function activateTab(name){if(name==='board'){if(hasRight(user,'access_board')){memberRouteWrite('board');window.ppqOpenBoard421?.();}return;}window.ppqCloseBoard421?.();window.ppqDismiss412?.();if(name==='annuaire'&&!isAdminUser(user)&&user?.access_directory===false)name='memberhome';if(name==='blackbook'&&!hasRight(user,'access_blackbook'))name='memberhome';if(name==='carpool'){name='clicclac';ccMode='carpool';}else if(name==='clicclac'&&tab!=='clicclac'){ccMode='flights';}if(['activity','siteeditor','smtpdiagnostic'].includes(name)&&!user?.is_superadmin)return;if(name!=='activity')$('#activityRoot').replaceChildren();if(name==='webmastersetup'&&(!isAdminUser(user)||user.is_superadmin||adminData.users.some(x=>x.is_superadmin)))return;if(isAdminUser(user)&&name==='dashboard')name='memberhome';if(isAdminUser(user)&&name==='planning')name='bookings';if(!tabAllowed(user,name))return;if(tab==='documents'||name==='documents')libraryHomePage();tab=name;memberRouteWrite(name,name==='clicclac'?{ccDay:ccUser===user?.id&&ccDate?ccDate:dayKey(new Date())}:{});document.querySelectorAll('[data-admin-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.adminTab===name)));document.querySelectorAll('[data-admin-page]').forEach(p=>p.hidden=p.dataset.adminPage!==name&&!(isAdminUser(user)&&name==='bookings'&&p.id==='planningPage'));if(isAdminUser(user)&&name==='bookings')run(loadPlanning);if(name==='memberhome'){run(loadPolls);mountClubCalendar(false);run(loadMemberHome);run(loadMemberStages);}if(name==='stages'){stageSelected=memberRestoring?memberRoute()?.stage||null:null;stageExpanded.clear();run(loadStages);}if(name==='clicclac'){const r=memberRestoring?memberRoute():null;if(r?.ccDay&&/^\d{4}-\d{2}-\d{2}$/.test(r.ccDay)&&!Number.isNaN(Date.parse(r.ccDay))){ccUser=user.id;ccDate=r.ccDay;ccMonth=ccDate.slice(0,7);}const year=Number(r?.ccYear);if(r?.ccView==='annual'&&Number.isInteger(year)&&year>=1900&&year<=9999){ccUser=user.id;if(!ccDate){ccDate=dayKey(new Date());ccMonth=ccDate.slice(0,7);}void ccAnnual($('#clicClacRoot'),year);}else void loadClicClac();}if(name==='annuaire')void loadDirectory();else{$('#directoryRoot').replaceChildren();directorySeq++;}if(name==='account')run(openMyAccount);else $('#memberAccountRoot').replaceChildren();if(name==='rex')window.ppqRexManage?.();else window.ppqRexClear?.();if(name==='mechanics')run(loadMechanics);if(name==='flightlog')run(loadFlightLog);else $('#flightLogRoot').replaceChildren();if(name==='meals')run(loadMeals);if(name==='blackbook'){socialBlackEdit=null;run(loadBlackbook);}if(name==='billing')run(loadBilling);if(name==='activity')run(loadActivity);if(name==='smtpdiagnostic')mountSmtpDiagnostic();if(name==='siteeditor')window.SiteEditor.mount($('#siteEditorRoot'),api);if(name==='webmastersetup')window.SiteEditor.setup($('#webmasterSetupRoot'),api,paint);if(name==='planning')run(loadPlanning);if(name==='rooms'){roomStart=roomMin();roomNight=dayKey(new Date());roomTimelineBase=null;run(loadRooms);}if(name==='news'){run(loadPolls);run(loadNews);run(loadMemberHome);}}
+window.ppqBoardRoute421=()=>{if(!hasRight(user,'access_board'))return;ppqResetMemberProfile();tab='board';memberRouteWrite('board');document.querySelectorAll('[data-admin-page]').forEach(p=>p.hidden=true);};
+function activateTab(name){ppqResetMemberProfile();if(name==='board'){if(hasRight(user,'access_board')){memberRouteWrite('board');window.ppqOpenBoard421?.();}return;}window.ppqCloseBoard421?.();window.ppqDismiss412?.();if(name==='annuaire'&&!isAdminUser(user)&&user?.access_directory===false)name='memberhome';if(name==='blackbook'&&!hasRight(user,'access_blackbook'))name='memberhome';if(name==='carpool'){name='clicclac';ccMode='carpool';}else if(name==='clicclac'&&tab!=='clicclac'){ccMode='flights';}if(['activity','siteeditor','smtpdiagnostic'].includes(name)&&!user?.is_superadmin)return;if(name!=='activity')$('#activityRoot').replaceChildren();if(name==='webmastersetup'&&(!isAdminUser(user)||user.is_superadmin||adminData.users.some(x=>x.is_superadmin)))return;if(isAdminUser(user)&&name==='dashboard')name='memberhome';if(isAdminUser(user)&&name==='planning')name='bookings';if(!tabAllowed(user,name))return;if(tab==='documents'||name==='documents')libraryHomePage();tab=name;memberRouteWrite(name,name==='clicclac'?{ccDay:ccUser===user?.id&&ccDate?ccDate:dayKey(new Date())}:{});document.querySelectorAll('[data-admin-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.adminTab===name)));document.querySelectorAll('[data-admin-page]').forEach(p=>p.hidden=p.dataset.adminPage!==name&&!(isAdminUser(user)&&name==='bookings'&&p.id==='planningPage'));if(isAdminUser(user)&&name==='bookings')run(loadPlanning);if(name==='memberhome'){run(loadPolls);mountClubCalendar(false);run(loadMemberHome);run(loadMemberStages);}if(name==='stages'){stageSelected=memberRestoring?memberRoute()?.stage||null:null;stageExpanded.clear();run(loadStages);}if(name==='clicclac'){const r=memberRestoring?memberRoute():null;if(r?.ccDay&&/^\d{4}-\d{2}-\d{2}$/.test(r.ccDay)&&!Number.isNaN(Date.parse(r.ccDay))){ccUser=user.id;ccDate=r.ccDay;ccMonth=ccDate.slice(0,7);}const year=Number(r?.ccYear);if(r?.ccView==='annual'&&Number.isInteger(year)&&year>=1900&&year<=9999){ccUser=user.id;if(!ccDate){ccDate=dayKey(new Date());ccMonth=ccDate.slice(0,7);}void ccAnnual($('#clicClacRoot'),year);}else void loadClicClac();}if(name==='annuaire')void loadDirectory();else{$('#directoryRoot').replaceChildren();directorySeq++;}if(name==='account')run(openMyAccount);else $('#memberAccountRoot').replaceChildren();if(name==='rex')window.ppqRexManage?.();else window.ppqRexClear?.();if(name==='mechanics')run(loadMechanics);if(name==='flightlog')run(loadFlightLog);else $('#flightLogRoot').replaceChildren();if(name==='meals')run(loadMeals);if(name==='blackbook'){socialBlackEdit=null;run(loadBlackbook);}if(name==='billing')run(loadBilling);if(name==='activity')run(loadActivity);if(name==='smtpdiagnostic')mountSmtpDiagnostic();if(name==='siteeditor')window.SiteEditor.mount($('#siteEditorRoot'),api);if(name==='webmastersetup')window.SiteEditor.setup($('#webmasterSetupRoot'),api,paint);if(name==='planning')run(loadPlanning);if(name==='rooms'){roomStart=roomMin();roomNight=dayKey(new Date());roomTimelineBase=null;run(loadRooms);}if(name==='news'){run(loadPolls);run(loadNews);run(loadMemberHome);}}
 document.querySelectorAll('[data-admin-tab],[data-admin-go]').forEach(b=>b.onclick=()=>activateTab(b.dataset.adminTab||b.dataset.adminGo));
 const planningHome=document.createComment('Planning VI');$('#planningPage').before(planningHome);
 async function paint(){await session();newsReset();$('#gateSection').hidden=!!user;$('#libSection').hidden=!user;const isAdmin=isAdminUser(user);const canRead=canPlanRead(user);if(isAdmin)$('#viPlanningSlot').append($('#planningPage'));else planningHome.after($('#planningPage'));$('#workspace').classList.toggle('is-admin',!!user);$('#adminNav').hidden=!user;$('#workspaceLabel').textContent=isAdmin?'Gestion du club':'Espace personnel';$('#adminPanel').hidden=!isAdmin;$('#instructorPanel').hidden=!canManage(user);$('#planAdmin').hidden=!isAdmin;document.querySelectorAll('[data-admin-tab]').forEach(b=>b.hidden=(isAdmin&&b.dataset.adminTab==='planning')||!tabAllowed(user,b.dataset.adminTab));$('#planningPage').hidden=true;$('#roomsPage').hidden=true;clearRoomData();$('#planDays').replaceChildren();$('#planBooking').replaceChildren();$('#planPilot').replaceChildren();$('#planQueue').replaceChildren();$('#planBookingInfo').textContent='';$('#planMessage').textContent='';$('#planFeedback').textContent='';planEvents=[];adminData={users:[],reservations:[]};if(user){$('#hello').textContent=isAdmin?'Administration du club':(memberFirst(user)?'Bonjour, '+memberFirst(user):'Bonjour');if(previousUser!==user.id){tab='memberhome';planWeek=weekStart(new Date());$('#planFilter').value='all';}previousUser=user.id;await refresh();if(isAdmin)await admin();$('#adminNav [data-admin-tab=activity]').hidden=!user.is_superadmin;$('#adminNav [data-admin-tab=siteeditor]').hidden=!user.is_superadmin;$('#adminNav [data-admin-tab=webmastersetup]').hidden=!isAdmin||!!user.is_superadmin||adminData.users.some(x=>x.is_superadmin);if(user.is_superadmin)$('#hello').textContent='Super administrateur · Webmaster';if(tab==='webmastersetup'&&adminData.users.some(x=>x.is_superadmin))tab='memberhome';memberRouteReady=true;if(memberRoute()){lastMemberRoute='';restoreMemberRoute();}else activateTab(tab);if(user.welcome_tour_pending&&memberRoute())openWelcomeTour();}else{memberRouteReady=false;lastMemberRoute='';libraryHomePage();$('#latestDocs').replaceChildren();$('#smtpDiagnosticRoot').replaceChildren();$('#siteEditorRoot').replaceChildren();delete $('#siteEditorRoot').dataset.mounted;previousUser=null;$('#memberAccountRoot').replaceChildren();$('#directoryRoot').replaceChildren();directorySeq++;document.querySelectorAll('.dir-dialog').forEach(x=>x.close());tab='dashboard';$('#docs').replaceChildren();$('#adminUsers').replaceChildren();$('#adminBookings').replaceChildren();}}
@@ -318,14 +633,14 @@ window.addEventListener('hashchange',()=>{if(!location.hash.startsWith('#membres
 function clearLibraryPreview(){libraryPreviewVersion++;if(libraryPreviewUrl){URL.revokeObjectURL(libraryPreviewUrl);libraryPreviewUrl=null;}$('#librarySubpage').replaceChildren();}
 function libraryScroll(){if(tab==='documents')$('#documentsPage').scrollIntoView({block:'start'});}
 function pdSwitch(mine){const panel=$('#pdPanel'),lib=$('#pdLibrary');if(!panel||!lib)return;panel.hidden=!mine;lib.hidden=mine;for(const [id,on] of [['#pdMine',mine],['#pdClub',!mine]]){const b=$(id);b.classList.toggle('primary',on);b.setAttribute('aria-pressed',String(on))}if(!mine){$('#pdList').replaceChildren();if($('#pdDialog').open)$('#pdDialog').close();$('#pdForm').reset();}}
-async function pdLoad(){const uid=user?.id,root=$('#pdList');root.replaceChildren();pollEl('p','Chargement…',root);try{const d=await api('personal_doc_list');if(user?.id!==uid||$('#pdPanel').hidden)return;root.replaceChildren();if(!d.documents.length)pollEl('p','Ajoutez votre premier document.',root);for(const x of d.documents){const c=pollEl('article',null,root);c.className='pd-card';pollEl('h4',x.title,c);pollEl('small',({medical:'Certificat médical',licence:'Licence',spl:'SPL',ppl:'PPL',other:'Autre document'})[x.type],c);const left=x.valid_until?Math.round((Date.parse(x.valid_until+'T00:00:00Z')-Date.parse(dayKey(new Date())+'T00:00:00Z'))/86400000):null;const st=pollEl('span',left===null?'Sans échéance renseignée':(left<0?'Expiré le ':'Valide jusqu’au ')+x.valid_until.split('-').reverse().join('/'),c);st.className='pd-status';st.dataset.state=left===null?'unknown':left<0?'expired':left<30?'soon':'valid';const actions=pollEl('div',null,c);actions.className='pd-actions';const open=pollEl('a','Consulter',actions);open.className='btn small';open.href='api.php?a=personal_doc_download&id='+encodeURIComponent(x.id)+'&preview=1';open.target='_blank';open.rel='noopener';pollButton(actions,'Supprimer',async()=>{if(!confirm('Supprimer ce document ?'))return;try{await api('personal_doc_delete',{id:x.id});await pdLoad()}catch(e){$('#pdStatus').textContent=e.message}})}}catch(e){root.replaceChildren();pollEl('p',e.message,root)}}
-$('#pdClub').onclick=()=>pdSwitch(false);$('#pdMine').onclick=()=>{pdSwitch(true);pdLoad()};$('#pdAdd').onclick=()=>{$('#pdForm').reset();$('#pdError').textContent='';$('#pdForm').elements.valid_until.required=true;$('#pdDialog').showModal()};$('#pdClose').onclick=()=>$('#pdDialog').close();$('#pdForm').elements.type.onchange=e=>{$('#pdForm').elements.valid_until.required=e.target.value==='medical'};$('#pdForm').onsubmit=async e=>{e.preventDefault();const f=e.currentTarget,b=f.querySelector('[type=submit]');b.disabled=true;try{await api('personal_doc_save',new FormData(f));$('#pdDialog').close();f.reset();await pdLoad()}catch(err){$('#pdError').textContent=err.message}finally{b.disabled=false}};
+async function pdLoad(){const uid=user?.id,root=$('#pdList');root.replaceChildren();pollEl('p','Chargement…',root);try{const d=await api('personal_doc_list');if(user?.id!==uid||$('#pdPanel').hidden)return;root.replaceChildren();if(!d.documents.length)pollEl('p','Ajoutez votre premier document.',root);for(const x of d.documents){const c=pollEl('article',null,root);c.className='pd-card';pollEl('h4',x.title,c);pollEl('small',({medical:'Certificat médical',licence:'Licence',spl:'SPL',ppl:'PPL',other:'Autre document'})[x.type],c);const left=x.valid_until?Math.round((Date.parse(x.valid_until+'T00:00:00Z')-Date.parse(dayKey(new Date())+'T00:00:00Z'))/86400000):null;const st=pollEl('span',x.type==='spl'?'Valide à vie':left===null?'Sans échéance renseignée':(left<0?'Expiré le ':'Valide jusqu’au ')+x.valid_until.split('-').reverse().join('/'),c);st.className='pd-status';st.dataset.state=x.type==='spl'?'valid':left===null?'unknown':left<0?'expired':left<30?'soon':'valid';const actions=pollEl('div',null,c);actions.className='pd-actions';const open=pollEl('a','Consulter',actions);open.className='btn small';open.href='api.php?a=personal_doc_download&id='+encodeURIComponent(x.id)+'&preview=1';open.target='_blank';open.rel='noopener';pollButton(actions,'Supprimer',async()=>{if(!confirm('Supprimer ce document ?'))return;try{await api('personal_doc_delete',{id:x.id});await pdLoad()}catch(e){$('#pdStatus').textContent=e.message}})}}catch(e){root.replaceChildren();pollEl('p',e.message,root)}}
+$('#pdClub').onclick=()=>pdSwitch(false);$('#pdMine').onclick=()=>{pdSwitch(true);pdLoad()};$('#pdAdd').onclick=()=>{$('#pdForm').reset();$('#pdError').textContent='';$('#pdForm').elements.valid_until.required=true;$('#pdForm').elements.valid_until.closest('label').hidden=false;$('#pdDialog').showModal()};$('#pdClose').onclick=()=>$('#pdDialog').close();$('#pdForm').elements.type.onchange=e=>{const vu=$('#pdForm').elements.valid_until,spl=e.target.value==='spl';vu.required=e.target.value==='medical';vu.closest('label').hidden=spl;if(spl)vu.value='';};$('#pdForm').onsubmit=async e=>{e.preventDefault();const f=e.currentTarget,b=f.querySelector('[type=submit]');b.disabled=true;try{await api('personal_doc_save',new FormData(f));$('#pdDialog').close();f.reset();await pdLoad()}catch(err){$('#pdError').textContent=err.message}finally{b.disabled=false}};
 function libraryHomePage(scroll=false){pdSwitch(false);if(scroll)memberRouteWrite('documents');libraryCategory=null;libraryDocument=null;clearLibraryPreview();$('#libraryHome').hidden=false;$('#librarySubpage').hidden=true;if(scroll)libraryScroll();}
 function librarySubpage(){clearLibraryPreview();$('#libraryHome').hidden=true;const root=$('#librarySubpage');root.hidden=false;return root;}
 function libraryBack(root,text,action){const b=button(root,text,action);b.className='library-back';return b;}
 function openLibraryCategory(id,scroll=true){const c=lib.categories.find(x=>String(x.id)===String(id));if(!c){libraryHomePage();return;}libraryCategory=String(c.id);libraryDocument=null;if(scroll)memberRouteWrite('documents',{category:c.id});const root=librarySubpage();libraryBack(root,'← Tous les documents',()=>{libraryHomePage(true);draw();});const head=node('div',null,root);head.className='library-page-heading';node('p','BIBLIOTHÈQUE',head).className='eyebrow';node('h2',c.name,head);const items=[...lib.documents].filter(d=>String(d.category_id)===libraryCategory).sort((a,b)=>c.name==='Vidéo Spirale'?(a.video_order??999)-(b.video_order??999)||String(a.title).localeCompare(String(b.title),'fr'):String(a.title).localeCompare(String(b.title),'fr',{sensitivity:'base'}));node('p',items.length+(c.name==='Vidéo Spirale'?' vidéo':' document')+(items.length!==1?'s':''),head).className='hint';const search=node('input',null,root);search.type='search';search.placeholder='Rechercher dans cette catégorie…';search.setAttribute('aria-label','Rechercher dans cette catégorie');search.style.width='100%';const list=node('ul',null,root);list.className='docs library-category-list'+(c.name==='Vidéo Spirale'?' spirale-video-grid':'');const filter=()=>{list.replaceChildren();const q=search.value.trim().toLocaleLowerCase('fr');const visible=items.filter(d=>[d.title,d.description].join(' ').toLocaleLowerCase('fr').includes(q));for(const d of visible)renderLibraryDocument(list,d);if(!visible.length)node('li',q?'Aucun document correspondant.':'Aucun document dans cette catégorie.',list).className='hint';};search.oninput=filter;filter();if(scroll)libraryScroll();}
 async function openLibraryDocument(id,scroll=true,origin=null){const d=lib.documents.find(x=>String(x.id)===String(id));if(!d){libraryHomePage();return;}libraryCategory=String(d.category_id);libraryDocument=String(d.id);if(scroll)memberRouteWrite('documents',{category:d.category_id,doc:d.id,origin});const c=lib.categories.find(x=>String(x.id)===libraryCategory);const root=librarySubpage();const version=libraryPreviewVersion;if(origin==='memberhome')libraryBack(root,'← Mon espace',()=>history.back());else if(origin==='news')libraryBack(root,'← Actualités',()=>history.back());else libraryBack(root,'← '+(c?.name||'Tous les documents'),()=>openLibraryCategory(d.category_id));const head=node('div',null,root);head.className='library-page-heading';node('h2',d.title,head);if(d.description)node('p',d.description,head).className='hint';const bar=node('div',null,root);bar.className='library-reader-bar';node('span',c?.name||'Document du club',bar).className='hint';if(d.youtube_id){try{await api('activity_video',{id:d.id});}catch(e){if(version===libraryPreviewVersion)node('p',e.message,root);return;}if(version!==libraryPreviewVersion)return;const external=node('a','Voir sur YouTube',bar);external.href='https://www.youtube.com/watch?v='+encodeURIComponent(d.youtube_id);external.target='_blank';external.rel='noopener noreferrer';const player=node('div',null,root);player.className='spirale-player';const frame=node('iframe',null,player);frame.title=d.title;frame.dataset.consent='video';frame.dataset.consentSrc='https://www.youtube-nocookie.com/embed/'+encodeURIComponent(d.youtube_id);frame.allow='accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen';frame.allowFullscreen=true;frame.referrerPolicy='strict-origin-when-cross-origin';if(scroll)libraryScroll();return;}const url='api.php?a=download&id='+encodeURIComponent(d.id);const download=node('a','↓ Télécharger',bar);download.href=url;download.className='btn primary small';const viewer=node('div',null,root);viewer.className='library-reader';const status=node('p','Chargement du document…',viewer);status.className='hint';status.setAttribute('role','status');const help=node('p',null,root);help.className='library-reader-help';const external=node('a','Ouvrir dans un nouvel onglet',help);external.href=url+'&preview=1';external.target='_blank';external.rel='noopener noreferrer';if(scroll)libraryScroll();try{const res=await fetch(url+'&preview=1',{credentials:'same-origin',cache:'no-store'});if(version!==libraryPreviewVersion)return;if(!res.ok)throw Error('Ce document est indisponible ou son accès a été retiré.');const mime=(res.headers.get('content-type')||'').split(';')[0].trim().toLowerCase();if(!['application/pdf','text/plain','image/png','image/jpeg','image/webp'].includes(mime))throw Error('Aperçu indisponible pour ce format.');if(mime==='text/plain'){const content=await res.text();if(version!==libraryPreviewVersion)return;viewer.replaceChildren();node('pre',content,viewer);return;}const blob=await res.blob();if(version!==libraryPreviewVersion)return;libraryPreviewUrl=URL.createObjectURL(new Blob([blob],{type:mime}));viewer.replaceChildren();if(mime==='application/pdf'){const frame=document.createElement('iframe');frame.title=d.title;frame.src=libraryPreviewUrl;viewer.append(frame);}else{const image=node('img',null,viewer);image.alt=d.title;image.src=libraryPreviewUrl;}}catch(e){if(version===libraryPreviewVersion){viewer.replaceChildren();node('p',e.message||'Aperçu indisponible.',viewer).className='hint';}}}
-let libraryFilter409='',libraryLimit409=30,libraryAll408=false;$('#libraryAll408').onclick=()=>{libraryAll408=!libraryAll408;draw();};function draw(categoryId){const latest=$('#latestDocs'),grid=$('#docs'),term=$('#q').value.trim().toLocaleLowerCase('fr');latest.replaceChildren();grid.replaceChildren();const matches=d=>[d.title,d.description,lib.categories.find(c=>c.id==d.category_id)?.name].join(' ').toLocaleLowerCase('fr').includes(term);const docs=[...lib.documents].sort((a,b)=>Number(b.id)-Number(a.id)).filter(matches);const metrics=$('#libraryExpandedMetrics');if(metrics){metrics.replaceChildren();for(const [v,t] of [[lib.documents.filter(d=>!d.youtube_id).length,'Documents'],[lib.categories.length,'Catégories'],[lib.documents.filter(d=>d.youtube_id).length,'Vidéos']]){const card=node('div',null,metrics);node('strong',String(v),card);node('span',t,card);}}const expanded=$('#libSection').classList.contains('ppq-workspace-expanded');if(!expanded&&grid.nextElementSibling!==$('#empty'))$('#empty').before(grid);const displayed=docs;const recentSection=latest.closest('.library-latest');const categoryTitle=grid.parentElement.querySelector('.library-section-title');if(expanded&&categoryTitle){categoryTitle.before(recentSection);categoryTitle.after(grid);}for(const d of (term||libraryAll408?docs:docs.slice(0,8)))renderLibraryDocument(latest,d);latest.previousElementSibling.querySelector('h3').textContent=term?'Résultats de recherche ('+docs.length+')':libraryAll408?'Tous les documents ('+docs.length+')':'Derniers ajouts';$('#libraryAll408').hidden=!!term;$('#libraryAll408').textContent=libraryAll408?'Voir les derniers ajouts':'Tout afficher';if(!displayed.length)node('li','Aucun document disponible.',latest).className='hint';for(const c of lib.categories){const items=docs.filter(d=>String(d.category_id)===String(c.id));if(term&&!items.length)continue;const tile=button(grid,'',()=>{openLibraryCategory(c.id);});tile.className='library-category library-category-tile';const heading=node('span',null,tile);const art=node('span',null,heading);art.className='library-folder408';art.innerHTML=c.name==='Vidéo Spirale'?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 7V5h7l2 3h9v12H3z"/></svg>';node('strong',c.name,heading);tile.dataset.libraryKind=c.name==='Vidéo Spirale'?'video':'folder';node('small',items.length+(c.name==='Vidéo Spirale'?' vidéo':' document')+(items.length!==1?'s':''),heading);node('span','›',tile).className='library-tile-arrow';}$('#empty').hidden=!!docs.length||!term;if(categoryId!=null)openLibraryCategory(categoryId);else if(libraryDocument!=null)openLibraryDocument(libraryDocument,false);else if(libraryCategory!=null)openLibraryCategory(libraryCategory,false);else libraryHomePage();}
+let libraryFilter409='',libraryLimit409=30,libraryAll408=false;$('#libraryAll408').onclick=()=>{libraryAll408=!libraryAll408;draw();};function draw(categoryId){const latest=$('#latestDocs'),grid=$('#docs'),term=$('#q').value.trim().toLocaleLowerCase('fr');latest.replaceChildren();grid.replaceChildren();const matches=d=>[d.title,d.description,lib.categories.find(c=>c.id==d.category_id)?.name].join(' ').toLocaleLowerCase('fr').includes(term);const docs=[...lib.documents].sort((a,b)=>Number(b.id)-Number(a.id)).filter(matches);const metrics=$('#libraryExpandedMetrics');if(metrics){metrics.replaceChildren();for(const [v,t] of [[lib.documents.filter(d=>!d.youtube_id).length,'Documents'],[lib.categories.length,'Catégories'],[lib.documents.filter(d=>d.youtube_id).length,'Vidéos']]){const card=node('div',null,metrics);node('strong',String(v),card);node('span',t,card);}}const expanded=$('#libSection').classList.contains('ppq-workspace-expanded');if(!expanded&&grid.nextElementSibling!==$('#empty'))$('#empty').before(grid);const displayed=docs;const recentSection=latest.closest('.library-latest');const categoryTitle=grid.parentElement.querySelector('.library-section-title');if(expanded&&categoryTitle){categoryTitle.before(recentSection);categoryTitle.after(grid);}for(const d of (term?docs:docs.slice(0,30)))renderLibraryDocument(latest,d);latest.classList.toggle('ppq-latest-scroll',!term);latest.previousElementSibling.querySelector('h3').textContent=term?'Résultats de recherche ('+docs.length+')':'Derniers ajouts';$('#libraryAll408').hidden=true;if(!displayed.length)node('li','Aucun document disponible.',latest).className='hint';for(const c of lib.categories){const items=docs.filter(d=>String(d.category_id)===String(c.id));if(term&&!items.length)continue;const tile=button(grid,'',()=>{openLibraryCategory(c.id);});tile.className='library-category library-category-tile';const heading=node('span',null,tile);const art=node('span',null,heading);art.className='library-folder408';art.innerHTML=c.name==='Vidéo Spirale'?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 7V5h7l2 3h9v12H3z"/></svg>';node('strong',c.name,heading);tile.dataset.libraryKind=c.name==='Vidéo Spirale'?'video':'folder';node('small',items.length+(c.name==='Vidéo Spirale'?' vidéo':' document')+(items.length!==1?'s':''),heading);node('span','›',tile).className='library-tile-arrow';}$('#empty').hidden=!!docs.length||!term;if(categoryId!=null)openLibraryCategory(categoryId);else if(libraryDocument!=null)openLibraryDocument(libraryDocument,false);else if(libraryCategory!=null)openLibraryCategory(libraryCategory,false);else libraryHomePage();}
 
 $('#q').oninput=()=>{libraryFilter409='';libraryLimit409=30;draw();};function showLoginPassword(show){const input=$('#l-code'),b=$('#loginPasswordToggle');input.type=show?'text':'password';b.setAttribute('aria-pressed',String(show));b.title=show?'Masquer le mot de passe':'Afficher le mot de passe';b.setAttribute('aria-label',b.title);b.querySelector('.eye-slash').style.display=show?'':'none';}$('#loginPasswordToggle').onclick=()=>showLoginPassword($('#l-code').type==='password');$('#loginForm').onsubmit=e=>{e.preventDefault();run(async()=>{await session();await api('login',{username:$('#l-id').value,password:$('#l-code').value,remember:$('#l-remember').checked?'1':'0'});$('#l-code').value='';showLoginPassword(false);if(!document.documentElement.classList.contains('ppq-ios-app')){tab='memberhome';lastMemberRoute='';if(location.hash.startsWith('#membres'))history.replaceState(null,'','#membres');}await paint();});};$('#logout').onclick=()=>run(async()=>{await api('logout');await paint();});
 $('#addCat').onsubmit=e=>{e.preventDefault();run(async()=>{await api('cat_add',{name:$('#catName').value,access_roles:JSON.stringify(newCategoryAccess())});e.target.reset();await refresh();});};$('#addDoc').onsubmit=e=>{e.preventDefault();run(async()=>{const f=new FormData();if($('#docKind').value==='video'){const u=new URL($('#docVideo').value);let id='';if(u.hostname==='youtu.be')id=u.pathname.split('/')[1];else if(['www.youtube.com','youtube.com','m.youtube.com'].includes(u.hostname))id=u.searchParams.get('v')||u.pathname.match(/^\/(?:shorts|embed)\/([^/]+)/)?.[1];if(!id||!/^[A-Za-z0-9_-]{11}$/.test(id))throw Error('Lien YouTube invalide.');f.append('youtube_id',id);}else{const file=$('#docFile').files[0];if(!file||file.size>25*1024*1024)throw Error('Choisissez un document de 25 Mo maximum.');f.append('file',file);}f.append('title',$('#docTitle').value);f.append('description',$('#docDesc').value);f.append('category_id',$('#docCat').value);await api('doc_add',f);e.target.closest('details').open=false;e.target.reset();syncDocKind();await refresh();});};
@@ -354,56 +669,608 @@ function ppqPage(parent,title,subtitle,back){
 }
 function ppqHideSiblings(parent,panel){for(const x of parent.children)if(x!==panel&&!x.hidden){x.hidden=true;x.dataset.ppqDetailHidden='1';}}
 function ppqClosePage(parent,panel){panel.remove();for(const x of parent.children)if(x.dataset.ppqDetailHidden){x.hidden=false;delete x.dataset.ppqDetailHidden;}}
+function ppqResetMemberProfile(){const panel=document.querySelector('[data-admin-page="users"] .ppq-member-profile');if(panel){const parent=panel.parentElement;ppqClosePage(parent,panel);for(const r of parent.querySelectorAll('#adminUsers details[open]'))r.open=false;}}
 function openFleetManager(root,initial){
  const panel=ppqPage(root,'Parc machines','Les types sont partagés avec la planche, la distribution et les fiches membres.',()=>{ppqClosePage(root,panel);loadMechanics();});
- ppqHideSiblings(root,panel);let fleet=initial;const area=node('div',null,panel),error=node('p','',panel);error.setAttribute('role','status');
- const draw=()=>{area.replaceChildren();const toolbar=node('div',null,area);toolbar.className='ppq-detail-head';node('strong',fleet.filter(x=>x.active).length+' machines actives',toolbar);button(toolbar,'+ Ajouter une machine',()=>edit()).classList.add('primary');const list=node('div',null,area);list.className='ppq-fleet-list';
- for(const m of [...fleet].sort((a,b)=>Number(b.active)-Number(a.active)||a.reg.localeCompare(b.reg))){
- const row=node('article',null,list);row.className='ppq-fleet-row';const info=node('div',null,row);node('strong',m.reg,info);node('p',(m.model||'Type à renseigner')+' · '+ppqFleetCategory[m.category],info).className='hint';pill(row,m.active?'Actif':'Retiré',m.active?'good':'');button(row,'Modifier',()=>edit(m));button(row,m.active?'Retirer':'Réactiver',async()=>{if(m.active&&!confirm('Retirer '+m.reg+' du parc actif ? Les anciens vols seront conservés.'))return;await change('fleet_active',{reg:m.reg,active:m.active?'0':'1'});});}
+ panel.classList.add('ppq-fleet-manager');ppqHideSiblings(root,panel);let fleet=initial,term='',category='',statusFilter='';const area=node('div',null,panel),error=node('p','',panel);error.setAttribute('role','status');
+ const draw=()=>{area.replaceChildren();const toolbar=node('div',null,area);toolbar.className='ppq-fleet-toolbar';const totals=node('div',null,toolbar);totals.className='ppq-fleet-counts';for(const [n,label] of [[fleet.length,'Au parc'],[fleet.filter(x=>x.active).length,'Actives'],[fleet.filter(x=>!x.active).length,'Retirées']]){const c=node('div',null,totals);node('strong',String(n),c);node('small',label,c);}button(toolbar,'+ Ajouter une machine',()=>edit()).classList.add('primary');
+ const filters=node('div',null,area);filters.className='ppq-fleet-filters';const search=node('input',null,filters);search.type='search';search.placeholder='Immatriculation ou modèle';search.setAttribute('aria-label','Rechercher une machine');search.value=term;const cats=field(filters,'Catégorie',[['','Toutes'],...Object.entries(ppqFleetCategory)],category);const state=field(filters,'Statut',[['','Tous'],['active','Actives'],['inactive','Retirées']],statusFilter);const groups=node('div',null,area);groups.className='ppq-fleet-groups';
+ function render(){groups.replaceChildren();const norm=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();const found=fleet.filter(m=>(!category||m.category===category)&&(!statusFilter||m.active===(statusFilter==='active'))&&norm(m.reg+' '+m.model).includes(norm(term.trim())));if(!found.length)node('p','Aucune machine correspondante.',groups).className='hint';for(const [kind,title] of Object.entries(ppqFleetCategory)){const items=found.filter(m=>m.category===kind).sort((a,b)=>Number(b.active)-Number(a.active)||a.reg.localeCompare(b.reg));if(!items.length)continue;const section=node('section',null,groups);const head=node('h3',title+' · '+items.length,section);head.className='ppq-fleet-heading';const list=node('div',null,section);list.className='ppq-fleet-list';for(const m of items){const row=node('article',null,list);row.className='ppq-fleet-row';const info=node('div',null,row);node('strong',m.reg,info);node('p',m.model||'Type à renseigner',info).className='hint';pill(row,m.active?'Actif':'Retiré').classList.add(m.active?'good':'wait');const actions=node('div',null,row);actions.className='ppq-fleet-actions';button(actions,'Modifier',()=>edit(m));button(actions,m.active?'Retirer':'Réactiver',async()=>{if(m.active&&!confirm('Retirer '+m.reg+' du parc actif ? Les anciens vols seront conservés.'))return;await change('fleet_active',{reg:m.reg,active:m.active?'0':'1'});});}}}
+ search.oninput=()=>{term=search.value;render();};cats.onchange=()=>{category=cats.value;render();};state.onchange=()=>{statusFilter=state.value;render();};render();
  };
+
  async function change(action,values){error.textContent='';try{await api(action,values);fleet=(await api('fleet_list')).fleet;draw();}catch(e){error.textContent=e.message;throw e;}}
  function edit(m=null){const d=pollDialog(m?'Modifier la machine':'Ajouter une machine'),f=node('form',null,d);f.className='poll-form';const reg=socialField(f,'Immatriculation ou nom','text',m?.reg||'',true);reg.maxLength=20;reg.readOnly=!!m;const model=socialField(f,'Modèle (type de machine)','text',m?.model||'',true);model.maxLength=80;model.placeholder='Ex. Pégase';const cat=field(f,'Catégorie',Object.entries(ppqFleetCategory),m?.category||'PLANEUR');const note=node('p','Pour les lâchers, utilisez exactement le même modèle pour les machines de même type.',f);note.className='hint';const status=node('p','',f);const save=node('button','Enregistrer',f);save.className='btn primary';save.type='submit';f.onsubmit=async e=>{e.preventDefault();save.disabled=true;try{await change('fleet_save',{original:m?.reg||'',reg:reg.value,model:model.value,category:cat.value});d.close();}catch(e){status.textContent=e.message;}finally{save.disabled=false;}};}
  draw();panel.scrollIntoView({block:'start'});
 }
-async function openMemberProfile(u){
- const parent=$('#adminUsers').closest('[data-admin-page="users"]');const previous=parent.querySelector('.ppq-member-profile');if(previous)ppqClosePage(parent,previous);
- const panel=node('section',null,parent);panel.className='ppq-member-profile ppq-profile-page';ppqHideSiblings(parent,panel);
- const top=node('div',null,panel);top.className='ppq-profile-top';button(top,'← Membres',()=>ppqClosePage(parent,panel));
- const hero=node('header',null,panel);hero.className='ppq-profile-hero';const avatar=node('div',memberLabel(u).split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase(),hero);avatar.className='ppq-profile-avatar';
- const identity=node('div',null,hero);identity.className='ppq-profile-identity';node('h2',memberLabel(u),identity);node('p',u.is_superadmin?'Webmaster · Super administrateur':u.is_admin?'Administrateur du club':'Membre du club',identity);pill(identity,u.active?'Actif':u.pending_approval?'En attente':'Inactif');
- const quick=button(hero,'Modifier les informations',()=>{ppqClosePage(parent,panel);const record=parent.querySelector('details[data-user-id="'+Number(u.id)+'"]');if(record){record.open=true;record.scrollIntoView({block:'start'});}});quick.classList.add('ppq-profile-edit');
- const qualifications=node('div',null,hero);qualifications.className='ppq-profile-qualifications';for(const role of u.roles||[])pill(qualifications,roleName(role));if(!u.roles?.length)node('span','Aucune qualification renseignée',qualifications);
- const note=node('p','Chargement du carnet de vol…',panel);note.className='hint';note.setAttribute('role','status');const content=node('div',null,panel);content.className='ppq-profile-content';panel.scrollIntoView({block:'start'});
- let data,period='total';const editAllowed=!u.is_admin||u.id===user.id||user.is_superadmin;
- const fmt=m=>Math.floor((Number(m)||0)/60)+' h '+String((Number(m)||0)%60).padStart(2,'0');const fr=d=>d?d.split('-').reverse().join('/'):'—';const plural=(n,unit)=>String(n)+' '+unit+(n===1?'':'s');
- function block(parent,title,sub){const x=node('section',null,parent);x.className='ppq-profile-card';const h=node('div',null,x);h.className='ppq-profile-card-head';node('h3',title,h);if(sub)node('p',sub,h);return x;}
- function values(parent,items){const grid=node('div',null,parent);grid.className='ppq-profile-values';for(const [label,value] of items){const x=node('div',null,grid);node('span',label,x);node('strong',value,x);}return grid;}
- function state(parent,label,value,caption,status){const c=node('div',null,parent);c.className='ppq-profile-state';c.dataset.state=status;node('small',label,c);node('strong',value,c);node('span',caption,c);return c;}
- function releaseRow(parent,r,kind){const row=node('article',null,parent);row.className='ppq-profile-release-row';const info=node('div',null,row);node('strong',r.model,info);node('small',r.date?fr(r.date):'Date non renseignée',info);const manual=r.source==='manual';pill(row,manual?'Confirmé':r.date&&r.date<data.cutoff?'Historique':'Solo observé').classList.add(manual?'good':'wait');if(editAllowed){button(row,manual?'Modifier':'Confirmer',()=>edit(r,kind));const del=button(row,'Retirer',async()=>{if(confirm('Retirer ce lâcher de la fiche du membre ?'))try{await api('member_release_delete',{id:u.id,kind,model:r.model});await load();}catch(e){note.textContent=e.message;}});del.classList.add('ppq-profile-remove');}}
- function draw(){content.replaceChildren();const e=data.experience;const tot=e.periods.total;
-  const activity=block(content,'Expérience totale','Vols terminés et attribués · données enregistrées dans la planche');
-  const switching=node('div',null,activity);switching.className='ppq-profile-segments';for(const [key,label] of [['total','Tout l’historique'],['year','Cette année'],['recent','90 derniers jours']]){const b=button(switching,label,()=>{period=key;draw();});b.setAttribute('aria-pressed',String(period===key));}
-  const stats=e.periods[period];const kpis=node('div',null,activity);kpis.className='ppq-profile-kpis';for(const [label,value,detail] of [['Heures de vol',fmt(stats.minutes),fmt(stats.glider_minutes)+' en planeur · '+fmt(stats.tmg_minutes)+' en TMG'],['Vols',String(stats.flights),plural(stats.solo,'solo')],['Pilote enregistré',fmt(stats.cdb_minutes),fmt(stats.dual_minutes)+' en double reçu'],['Instruction donnée',fmt(stats.instruction_minutes), 'Temps enregistré en place pilote']]){const c=node('article',null,kpis);node('small',label,c);node('strong',value,c);node('span',detail,c);}
-  const extra=[];if(u.roles.includes('remorqueur')||tot.tow)extra.push(['Remorquages',String(stats.tow)],['Temps remorqué calculé',fmt(Math.round(stats.tow_cent*0.6))+(stats.tow_missing?' · '+stats.tow_missing+' sans durée':'')]);if(u.roles.includes('treuilleur')||tot.winch)extra.push(['Lancements effectués au treuil',String(stats.winch)]);extra.push(['Lancements en place pilote · treuil',String(stats.launch_winch)],['Lancements en place pilote · remorqué',String(stats.launch_tow)]);values(activity,extra);
-  const columns=node('div',null,content);columns.className='ppq-profile-columns';const recent=block(columns,'Expérience récente','Indicateurs du carnet de vol · situation au '+fr(e.today));const recGrid=node('div',null,recent);recGrid.className='ppq-profile-states';
-  function recentState(label,count,min,expiry){const valid=count>=min&&expiry&&expiry>=e.today;const soon=valid&&(Date.parse(expiry)-Date.parse(e.today))/86400000<30;state(recGrid,label,count+' / '+min,valid?'Échéance '+fr(expiry):'Expérience insuffisante',valid?(soon?'soon':'valid'):'warn');}
-  if(u.roles.includes('emport_passager'))recentState('Emport de passagers · 90 j',e.passenger_count,3,e.passenger_expiry);
-  if(u.roles.some(x=>['pilote_brevete','instructeur','eleve_solo'].includes(x))||tot.flights){for(const [key,label] of [['Treuil','Treuil · 24 mois'],['Remorqué','Remorquage · 24 mois']])recentState(label,e.launches[key].count,5,e.launches[key].expiry);}
-  const md=e.docs.find(x=>x.type==='medical');const mdValid=md?.valid_until&&md.valid_until>=e.today;state(recGrid,'Certificat médical',md?.valid_until?fr(md.valid_until):'Non renseigné',md?.valid_until?(mdValid?'Date déclarée':'Date dépassée'):'Aucun document déclaré',md?.valid_until?(mdValid?'valid':'warn'):'unknown');
-  node('p','Indicateurs informatifs : la fiche ne valide pas à elle seule une autorisation de vol.',recent).className='hint ppq-profile-footnote';
-  const releases=block(columns,'Lâchers et modes de lancement','Une observation de solo est à confirmer par le club.');const solo=data.solo&&!data.solo.deleted?data.solo:null;const soloRow=node('div',null,releases);soloRow.className='ppq-profile-solo';const soloInfo=node('div',null,soloRow);node('small','Premier solo enregistré',soloInfo);node('strong',solo?fr(solo.date):'Non renseigné',soloInfo);if(solo)pill(soloRow,solo.manual?'Confirmé':solo.date<data.cutoff?'Historique':'Solo observé');if(editAllowed)button(soloRow,solo?'Modifier':'Renseigner',()=>edit(solo?{model:'Solo',date:solo.date}:null,'solo'));
-  const launchList=node('div',null,releases);launchList.className='ppq-profile-release-list';for(const name of ['Treuil','Remorquage']){const r=data.launch_releases.find(x=>x.model===name);if(r)releaseRow(launchList,r,'launch');else{const row=node('div',null,launchList);row.className='ppq-profile-release-row';const info=node('div',null,row);node('strong',name,info);node('small','Non renseigné',info);if(editAllowed)button(row,'Renseigner',()=>edit({model:name,date:''},'launch'));}}
-  const types=block(content,'Lâchers par type de planeur','Indépendants de l’immatriculation de la machine');const typeList=node('div',null,types);typeList.className='ppq-profile-type-grid';for(const r of data.releases)releaseRow(typeList,r,'type');if(!data.releases.length)node('p','Aucun type renseigné.',typeList).className='hint';if(editAllowed)button(types,'+ Ajouter un type',()=>edit(null,'type')).classList.add('primary');
-  const lower=node('div',null,content);lower.className='ppq-profile-columns';const machines=block(lower,'Activité par modèle','Toutes les années');if(!e.models.length)node('p','Aucun vol attribué.',machines).className='hint';const max=Math.max(1,...e.models.map(x=>x.minutes));for(const m of e.models){const row=node('div',null,machines);row.className='ppq-profile-bar-row';const head=node('div',null,row);node('strong',m.label,head);node('span',fmt(m.minutes)+' · '+plural(m.flights,'vol'),head);const track=node('div',null,row);track.className='ppq-profile-track';node('div',null,track).style.width=(100*m.minutes/max)+'%';}
-  const contact=block(lower,'Informations personnelles');values(contact,[['Adresse e-mail',u.email||'—'],['Téléphone',u.tel||'—'],['Date de naissance',fr(u.birth_date)],['Identifiant',u.username||'—'],['Compte',u.active?'Actif':u.pending_approval?'En attente':'Inactif'],['E-mail vérifié',u.email_verified?'Oui':'Non']]);node('h4','Documents déclarés',contact);const docNames={medical:'Certificat médical',licence:'Licence',spl:'SPL',ppl:'PPL'};if(!e.docs.length)node('p','Aucun document de validité renseigné.',contact).className='hint';else values(contact,e.docs.map(d=>[docNames[d.type]||d.type,d.valid_until?fr(d.valid_until):'Sans échéance']));
-  const last=block(content,'Derniers vols','Les 8 derniers vols attribués');if(!e.last.length)node('p','Aucun vol enregistré.',last).className='hint';for(const r of e.last){const row=node('div',null,last);row.className='ppq-profile-last';const a=node('div',null,row);node('strong',r.model,a);node('small',fr(r.date)+' · '+r.aircraft,a);const b=node('div',null,row);node('strong',r.type||'Non renseigné',b);node('small',[r.position,r.launch].filter(Boolean).join(' · '),b);node('strong',fmt(r.minutes),row);}
-  const rights=block(content,'Droits et accès');const rightsList=node('div',null,rights);rightsList.className='ppq-profile-rights';for(const [key,label] of [...moduleRights,['access_directory','Annuaire'],['access_stages','Inscription stages']]){const allowed=key==='access_directory'?u.access_directory!==false:key==='access_stages'?u.access_stages!==false:hasRight(u,key);pill(rightsList,label+' · '+(allowed?'Oui':'Non')).classList.add(allowed?'good':'wait');}
-  if(Object.keys(u.discovery_packs||{}).length){const packs=block(content,'Packs découverte');values(packs,Object.values(u.discovery_packs).map(p=>['Pack '+p.days+' jours',(p.payment||'Non renseigné')+' · '+Math.max(0,p.days-(p.scheduled_days||[]).length)+' jour(s) restant(s)']));}
- }
- function edit(r,kind){const d=pollDialog(kind==='type'?'Lâcher par type de planeur':kind==='launch'?'Lâcher mode de lancement':'Premier solo'),f=node('form',null,d);f.className='poll-form';let model=null;if(kind==='type'){model=socialField(f,'Modèle du planeur','text',r?.model||'',true);model.maxLength=80;model.readOnly=!!r;const dl=node('datalist',null,f);dl.id='ppq-release-models';model.setAttribute('list',dl.id);for(const n of [...new Set(data.fleet.filter(m=>m.category==='PLANEUR'&&m.model).map(m=>m.model))])node('option',n,dl).value=n;}else if(kind==='launch'){node('strong',r.model,f);}const date=socialField(f,'Date du lâcher (facultative)','date',r?.date||'',false);date.max=data.experience.today;const status=node('p','',f);const save=node('button','Enregistrer',f);save.type='submit';save.className='btn primary';f.onsubmit=async ev=>{ev.preventDefault();save.disabled=true;try{await api('member_release_save',{id:u.id,kind,model:model?.value||r?.model||'',date:date.value});d.close();await load();}catch(err){status.textContent=err.message;}finally{save.disabled=false;}};}
- async function load(){try{data=await api('member_release_list',{id:u.id});if(!panel.isConnected)return;note.textContent='';draw();}catch(e){note.textContent=e.message;}}
- await load();
-}
+
+  /* 0.5.4 · Fiche membre : aperçu rapide + page complète modifiable */
+  const ppqExpCache = new Map();
+  async function ppqMemberExp(id, fresh = false) {
+    if (!fresh && ppqExpCache.has(id)) return ppqExpCache.get(id);
+    const p = api("member_release_list", { id });
+    ppqExpCache.set(id, p);
+    try { return await p; } catch (e) { ppqExpCache.delete(id); throw e; }
+  }
+  const ppqHm = (m) => Math.floor((Number(m) || 0) / 60) + " h " + String((Number(m) || 0) % 60).padStart(2, "0");
+  const ppqFr = (d) => (d ? d.split("-").reverse().join("/") : "—");
+  function ppqToast(text) {
+    document.querySelector(".ppq-toast")?.remove();
+    const t = node("div", text, document.body);
+    t.className = "ppq-toast";
+    t.setAttribute("role", "status");
+    setTimeout(() => t.classList.add("out"), 2400);
+    setTimeout(() => t.remove(), 2800);
+  }
+  /* Indicateurs d'expérience récente, communs à l'aperçu et à la fiche */
+  function ppqRecency(u, d) {
+    const e = d.experience, tot = e.periods.total, out = [];
+    const st = (label, count, min, expiry) => {
+      const valid = count >= min && expiry && expiry >= e.today;
+      const soon = valid && (Date.parse(expiry) - Date.parse(e.today)) / 86400000 < 30;
+      out.push({ label, value: count + " / " + min, caption: valid ? "Échéance " + ppqFr(expiry) : "Expérience insuffisante", state: valid ? (soon ? "soon" : "valid") : "warn" });
+    };
+    if ((u.roles || []).includes("emport_passager")) st("Emport de passagers · 90 j", e.passenger_count, 3, e.passenger_expiry);
+    if ((u.roles || []).some((x) => ["pilote_brevete", "instructeur", "eleve_solo"].includes(x)) || tot.flights) {
+      st("Treuil · 24 mois", e.launches["Treuil"].count, 5, e.launches["Treuil"].expiry);
+      st("Remorquage · 24 mois", e.launches["Remorqué"].count, 5, e.launches["Remorqué"].expiry);
+    }
+    const md = (e.docs || []).find((x) => x.type === "medical");
+    const ok = md?.valid_until && md.valid_until >= e.today;
+    const soon = ok && (Date.parse(md.valid_until) - Date.parse(e.today)) / 86400000 < 30;
+    out.push({ label: "Certificat médical", value: md?.valid_until ? ppqFr(md.valid_until) : "Non renseigné", caption: md?.valid_until ? (ok ? (soon ? "Expire bientôt" : "Valide") : "Date dépassée") : "Aucun document déclaré", state: md?.valid_until ? (ok ? (soon ? "soon" : "valid") : "warn") : "unknown" });
+    return out;
+  }
+  function ppqQualTags(parent, u) {
+    const box = node("div", null, parent);
+    box.className = "ppq-quick-releases";
+    node("small", "Qualifications", box);
+    const row = node("div", null, box);
+    const list = (u.roles || []).filter((x) => x !== "pack_decouverte");
+    for (const r of list) node("span", roleName(r), row).className = "ppq-tag";
+    if (u.is_admin) node("span", u.is_superadmin ? "Super administrateur" : "Administrateur", row).className = "ppq-tag";
+    if (!list.length && !u.is_admin) node("span", "Aucune qualification", row).className = "ppq-tag";
+    return box;
+  }
+  function renderMemberQuick(body, u, r) {
+    const q = node("div", null, body);
+    q.className = "ppq-quick";
+    if (u.pending_approval)
+      node("p", u.email_verified ? "Compte à valider : vérifiez les qualifications dans la fiche complète." : "En attente de validation de l’adresse e-mail.", q).className = "hint ppq-quick-note";
+    if (u.pack_invite_pending)
+      node("p", u.pack_invitation_sent_at ? "Invitation envoyée" : "Invitation à envoyer", q).className = "hint ppq-quick-note";
+    const live = node("div", null, q);
+    live.className = "ppq-quick-live";
+    if (!u.demo_stage_member) {
+      const states = node("div", null, live);
+      states.className = "ppq-quick-states";
+      const kp = node("div", null, live);
+      kp.className = "ppq-quick-kpis";
+      for (let i = 0; i < 4; i++) node("div", null, kp).className = "ppq-skel";
+      let busy = false;
+      const load = async () => {
+        if (!r.open || busy || live.dataset.loaded) return;
+        busy = true;
+        try {
+          const d = await ppqMemberExp(u.id);
+          if (!r.isConnected) return;
+          const e = d.experience, rec = e.periods.recent, yr = e.periods.year, last = e.last?.[0];
+          kp.replaceChildren();
+          for (const [label, value, detail] of [
+            ["90 derniers jours", ppqHm(rec.minutes), rec.flights + " vol" + (rec.flights > 1 ? "s" : "")],
+            ["Cette année", ppqHm(yr.minutes), yr.flights + " vol" + (yr.flights > 1 ? "s" : "")],
+            ["Dernier vol", last ? ppqFr(last.date) : "—", last ? last.model + " · " + ppqHm(last.minutes) : "Aucun vol enregistré"],
+            ["Total", ppqHm(e.periods.total.minutes), e.periods.total.flights + " vols"],
+          ]) {
+            const c = node("div", null, kp);
+            node("small", label, c);
+            node("strong", value, c);
+            node("span", detail, c);
+          }
+          for (const s of ppqRecency(u, d)) {
+            const c = node("div", null, states);
+            c.className = "ppq-quick-state";
+            c.dataset.state = s.state;
+            node("i", null, c);
+            const t = node("span", null, c);
+            node("small", s.label, t);
+            node("strong", s.value, t);
+            node("em", s.caption, t);
+          }
+          if (d.releases.length) {
+            const rl = node("div", null, live);
+            rl.className = "ppq-quick-releases";
+            node("small", "Types lâchés", rl);
+            const row = node("div", null, rl);
+            for (const x of d.releases) node("span", x.model + (x.source === "manual" ? "" : " · à confirmer"), row).className = "ppq-tag";
+          }
+          live.dataset.loaded = "1";
+        } catch (err) {
+          if (r.isConnected) { kp.replaceChildren(); node("p", "Expérience à consulter dans la fiche complète.", live).className = "hint"; live.dataset.loaded = "1"; }
+        } finally { busy = false; }
+      };
+      r.addEventListener("toggle", load);
+      if (r.open) void load();
+    }
+    const actions = node("div", null, q);
+    actions.className = "ppq-quick-actions";
+    button(actions, "Ouvrir la fiche complète ›", () => openMemberProfile(u)).classList.add("primary", "ppq-profile-link");
+    button(actions, "Modifier", () => openMemberProfile(u, "manage"));
+  }
+  function renderMemberEditor(body, u, reloadMember) {
+    const protectedContact = !!u.is_superadmin && u.id !== user.id;
+    const grid = node("div", null, body);
+    grid.className = "ppq-manage-grid";
+    const card = (title, sub, cls = "") => {
+      const c = node("section", null, grid);
+      c.className = "ppq-profile-card ppq-manage-card " + cls;
+      const h = node("div", null, c);
+      h.className = "ppq-profile-card-head";
+      node("h3", title, h);
+      if (sub) node("p", sub, h);
+      return c;
+    };
+    /* Identité */
+    const idCard = card("Informations personnelles", protectedContact ? "Coordonnées du webmaster : modifiables par lui seul." : "Coordonnées utilisées pour la connexion et les messages du club.", "wide");
+    const idf = node("div", null, idCard);
+    idf.className = "record-fields";
+    const firstEdit = socialField(idf, "Prénom", "text", u.prenom || "", false),
+      lastEdit = socialField(idf, "Nom", "text", u.nom || "", false),
+      emailEdit = socialField(idf, "Adresse e-mail", "email", u.email || "", false),
+      phoneEdit = socialField(idf, "Téléphone", "tel", u.tel || "", false),
+      birthEdit = socialField(idf, "Date de naissance", "date", u.birth_date || "", false);
+    firstEdit.maxLength = lastEdit.maxLength = 100;
+    phoneEdit.placeholder = "06 12 34 56 78 ou +33…";
+    birthEdit.parentElement.classList.add("member-birth-field");
+    birthEdit.min = "1900-01-01";
+    birthEdit.max = new Date().toISOString().slice(0, 10);
+    const login = node("label", "Identifiant", idf);
+    const li = node("input", null, login);
+    li.value = u.username || "";
+    li.disabled = true;
+    const contactInputs = [firstEdit, lastEdit, emailEdit, phoneEdit, birthEdit];
+    contactInputs.forEach((i) => (i.disabled = protectedContact));
+    /* Qualifications */
+    const qCard = card("Qualifications", "Fonctions exercées au club.");
+    const qg = node("div", null, qCard);
+    qg.className = "qual-grid";
+    const baseRoles = u.pending_approval && !u.pack_invite_pending ? u.requested_roles || [] : u.roles;
+    const checks = roles.map(([v, t]) => {
+      const l = node("label", null, qg);
+      l.className = "qual-choice";
+      const c = node("input", null, l);
+      c.type = "checkbox";
+      c.value = v;
+      c.checked = baseRoles.includes(v);
+      node("span", t, l);
+      return c;
+    });
+    if (u.pending_approval && !u.pack_invite_pending && u.requested_roles?.length)
+      node("p", "Fonctions déclarées à l’inscription, à vérifier avant validation.", qCard).className = "hint";
+    /* Droits */
+    const rCard = card("Droits et accès", u.id === user.id ? "Vous ne pouvez pas retirer votre propre accès administrateur." : "Indépendants des qualifications. Admin donne accès à tout.");
+    const rg = node("div", null, rCard);
+    rg.className = "qual-grid";
+    const al = node("label", null, rg);
+    al.className = "qual-choice ppq-admin-choice";
+    const ac = node("input", null, al);
+    ac.type = "checkbox";
+    ac.checked = !!u.is_admin;
+    node("span", "Administrateur", al);
+    const permissions = {};
+    for (const [key, label] of moduleRights) {
+      const l = node("label", null, rg);
+      l.className = "qual-choice";
+      const c = node("input", null, l);
+      c.type = "checkbox";
+      c.checked = hasRight({ ...u, is_admin: false }, key);
+      permissions[key] = c;
+      node("span", label, l);
+    }
+    const syncRights = () => {
+      for (const c of Object.values(permissions)) {
+        if (ac.checked) c.checked = true;
+        c.disabled = ac.checked || protectedContact;
+      }
+    };
+    ac.addEventListener("change", () => {
+      for (const c of Object.values(permissions)) c.checked = ac.checked;
+      syncRights();
+    });
+    /* Compte */
+    const aCard = card("Compte", null);
+    const af = node("div", null, aCard);
+    af.className = "record-fields ppq-one-col";
+    const stl = node("label", "État du compte", af);
+    const active = select(stl, [["1", "Actif"], ["0", "Désactivé"]], Number(u.active) ? "1" : "0");
+    const ver = node("p", null, aCard);
+    ver.className = "hint";
+    ver.textContent = (u.email_verified ? "Adresse e-mail vérifiée" : "Adresse e-mail non vérifiée") + (u.pending_approval ? " · compte en attente de validation" : "");
+    if (u.is_superadmin || u.pack_invite_pending || u.id === user.id) { ac.disabled = true; active.disabled = true; }
+    if (u.demo_stage_member) ac.disabled = true;
+    syncRights();
+    const acts = node("div", null, aCard);
+    acts.className = "record-actions";
+    if (!u.pending_approval && !u.demo_stage_member && !u.is_superadmin)
+      button(acts, "Réinitialiser le mot de passe", async () => {
+        const password = prompt("Nouveau mot de passe (12 caractères minimum)");
+        if (password) { await api("user_reset", { id: u.id, password }); ppqToast("Mot de passe modifié"); }
+      });
+    if (u.pack_invite_pending)
+      button(acts, u.pack_invitation_sent_at ? "Renvoyer le mail de création de compte" : "Envoyer le mail de création de compte", async () => {
+        const r = await api("pack_invite", { id: u.id });
+        await reloadMember();
+        if (r.mail_status !== "accepted") alert("Le serveur n’a pas accepté le mail.");
+      });
+    /* Documents déclarés (par le membre) */
+    const dCard = card("Documents déclarés", "Renseignés par le membre dans « Mes documents ».");
+    const dBody = node("div", null, dCard);
+    ppqMemberExp(u.id).then((d) => {
+      const names = { medical: "Certificat médical", licence: "Licence", spl: "SPL", ppl: "PPL" };
+      const docs = d.experience.docs || [];
+      if (!docs.length) { node("p", "Aucun document de validité renseigné.", dBody).className = "hint"; return; }
+      const g = node("div", null, dBody);
+      g.className = "ppq-profile-values";
+      for (const x of docs) {
+        const c = node("div", null, g);
+        node("span", names[x.type] || x.type, c);
+        node("strong", x.valid_until ? ppqFr(x.valid_until) : "Sans échéance", c);
+      }
+    }).catch(() => { node("p", "Documents indisponibles.", dBody).className = "hint"; });
+    /* Packs découverte */
+    const packs = Object.values(u.discovery_packs || {});
+    if (packs.length) {
+      const pCard = card("Packs découverte", null, "wide");
+      for (const p of packs) {
+        const d = node("div", null, pCard);
+        d.className = "pack-member-detail";
+        node("strong", "Pack " + p.days + " jours · " + money(p.price), d);
+        const g = node("div", null, d);
+        g.className = "ppq-profile-values";
+        const rows = [
+          ["Jours restants", Math.max(0, p.days - (p.scheduled_days || []).length) + " / " + p.days],
+          ["Paiement", p.payment === "Payé" ? "Payé" + (p.payment_simulated ? " · TEST" : "") : "En attente"],
+          ["Demande", p.requested_at ? new Date(p.requested_at).toLocaleDateString("fr-FR") : "—"],
+          ["Téléphone", p.tel || "—"],
+        ];
+        if (p.prenom || p.nom) rows.push(["Participant", [p.prenom, p.nom].filter(Boolean).join(" ")]);
+        if (p.birth_date) rows.push(["Date de naissance", ppqFr(p.birth_date)]);
+        if (p.weight != null) rows.push(["Poids", p.weight + " kg"]);
+        if (p.email) rows.push(["E-mail", p.email]);
+        if (p.message) rows.push(["Message", p.message]);
+        for (const [k, v] of rows) { const c = node("div", null, g); node("span", k, c); node("strong", v, c); }
+        if (p.payment !== "Payé" && ["Espèces", "Billetweb"].includes(p.checkout_mode))
+          button(d, "Marquer comme payé", async () => {
+            if (!confirm("Confirmer la réception du règlement ?")) return;
+            await api("pack_cash_paid", { id: u.id, days: p.days });
+            await reloadMember();
+          }).classList.add("primary");
+      }
+    }
+    /* Suppression */
+    if (!u.is_superadmin && u.id !== user.id) {
+      const z = card("Supprimer le membre", "Ses séjours, demandes de stage et repas seront retirés ; ses vols VI seront à réattribuer.", "wide ppq-danger");
+      const del = button(z, "Supprimer " + memberLabel(u), async () => {
+        if (!confirm("Supprimer définitivement " + memberLabel(u) + " ? Cette action est irréversible.")) return;
+        await api("user_delete", { id: u.id });
+        await reloadMember(true);
+      });
+      del.classList.add("ppq-danger-btn");
+    }
+    /* Barre d'enregistrement */
+    const bar = node("div", null, body);
+    bar.className = "ppq-savebar";
+    const msg = node("span", "", bar);
+    const ba = node("div", null, bar);
+    ba.className = "record-actions";
+    const snapshot = () => JSON.stringify([contactInputs.map((i) => i.value), checks.map((c) => c.checked), ac.checked, Object.values(permissions).map((c) => c.checked), active.value]);
+    let initial = snapshot();
+    const cancel = button(ba, "Annuler", () => reloadMember(false, true));
+    const save = button(ba, u.pending_approval && !u.pack_invite_pending ? "Valider le membre" : "Enregistrer", async () => {
+      if (save.disabled) return;
+      if (active.value === "1" && u.pending_approval && !u.email_verified) throw Error("Le membre doit d’abord valider son adresse e-mail.");
+      if (!protectedContact && emailEdit.value.trim() !== (u.email || "") && !confirm("Modifier l’adresse de connexion / récupération de ce membre ? Vérifiez la nouvelle adresse.")) return;
+      const f = new FormData();
+      f.set("id", u.id);
+      checks.filter((c) => c.checked).forEach((c) => f.append("roles", c.value));
+      if (baseRoles.includes("pack_decouverte")) f.append("roles", "pack_decouverte");
+      f.set("is_admin", ac.checked ? "1" : "0");
+      f.set("active", active.value);
+      for (const [key, c] of Object.entries(permissions)) f.set(key, c.checked ? "1" : "0");
+      if (!protectedContact) {
+        f.set("prenom", firstEdit.value);
+        f.set("nom", lastEdit.value);
+        f.set("email", emailEdit.value);
+        f.set("tel", phoneEdit.value);
+        f.set("birth_date", birthEdit.value);
+      }
+      save.disabled = true;
+      try { await api("user_edit", f); } finally { save.disabled = false; }
+      ppqToast("Fiche enregistrée");
+      await reloadMember();
+    });
+    save.classList.add("primary");
+    const paint = () => {
+      const dirty = snapshot() !== initial;
+      bar.dataset.dirty = dirty ? "1" : "0";
+      msg.textContent = dirty ? "Modifications non enregistrées" : u.pending_approval && !u.pack_invite_pending ? "Vérifiez la fiche, choisissez Actif puis validez." : "Aucune modification";
+      save.disabled = protectedContact || (!dirty && !(u.pending_approval && !u.pack_invite_pending));
+      cancel.hidden = !dirty;
+    };
+    body.addEventListener("input", paint);
+    body.addEventListener("change", paint);
+    if (protectedContact) for (const c of [...checks, ...Object.values(permissions)]) c.disabled = true;
+    paint();
+  }
+  async function openMemberProfile(u, startTab = "exp") {
+    const parent = $("#adminUsers").closest('[data-admin-page="users"]');
+    const previous = parent.querySelector(".ppq-member-profile");
+    if (previous) ppqClosePage(parent, previous);
+    const panel = node("section", null, parent);
+    panel.className = "ppq-member-profile ppq-profile-page";
+    ppqHideSiblings(parent, panel);
+    const top = node("div", null, panel);
+    top.className = "ppq-profile-top";
+    button(top, "← Membres", () => ppqClosePage(parent, panel));
+    /* En-tête */
+    const hero = node("header", null, panel);
+    hero.className = "ppq-profile-hero";
+    node("div", memberLabel(u).split(/\s+/).slice(0, 2).map((x) => x[0]).join("").toUpperCase(), hero).className = "ppq-profile-avatar";
+    const identity = node("div", null, hero);
+    identity.className = "ppq-profile-identity";
+    node("h2", memberLabel(u), identity);
+    node("p", u.is_superadmin ? "Webmaster · Super administrateur" : u.is_admin ? "Administrateur du club" : "Membre du club", identity);
+    const badges = node("div", null, identity);
+    badges.className = "ppq-profile-badges";
+    pill(badges, u.active ? "Actif" : u.pending_approval ? "En attente" : "Inactif");
+    const links = node("div", null, hero);
+    links.className = "ppq-profile-contact ppq-contact-links";
+    for (const [k, v, href] of [["Tél", u.tel, "tel:" + String(u.tel || "").replace(/[^\d+]/g, "")], ["E-mail", u.email, "mailto:" + u.email]]) {
+      if (!v) continue;
+      const a = node("a", null, links);
+      a.className = "ppq-chip-link";
+      a.href = href;
+      node("small", k, a);
+      node("span", v, a);
+    }
+    const qualifications = node("div", null, hero);
+    qualifications.className = "ppq-profile-qualifications";
+    for (const role of (u.roles || []).filter((x) => x !== "pack_decouverte")) pill(qualifications, roleName(role));
+    if (!u.roles?.length) node("span", "Aucune qualification renseignée", qualifications).className = "hint";
+    const alerts = node("div", null, panel);
+    alerts.className = "ppq-profile-alerts";
+    alerts.hidden = true;
+    /* Onglets */
+    const tabs = node("div", null, panel);
+    tabs.className = "ppq-profile-tabs";
+    tabs.setAttribute("role", "tablist");
+    const expPane = node("div", null, panel);
+    expPane.className = "ppq-profile-content";
+    const managePane = node("div", null, panel);
+    managePane.className = "ppq-profile-manage";
+    const tabBtns = {};
+    const show = (k) => {
+      expPane.hidden = k !== "exp";
+      managePane.hidden = k !== "manage";
+      for (const [n, b] of Object.entries(tabBtns)) { b.setAttribute("aria-selected", String(n === k)); b.classList.toggle("primary", n === k); }
+    };
+    for (const [k, label] of [["exp", "Expérience"], ["manage", "Fiche et droits"]]) {
+      const b = button(tabs, label, () => show(k));
+      b.setAttribute("role", "tab");
+      tabBtns[k] = b;
+    }
+    const reloadMember = async (deleted = false, cancelOnly = false) => {
+      if (cancelOnly) { managePane.replaceChildren(); renderMemberEditor(managePane, u, reloadMember); return; }
+      ppqExpCache.delete(u.id);
+      await admin();
+      if (!panel.isConnected || tab !== "users") return;
+      const fresh = adminData.users.find((x) => Number(x.id) === Number(u.id));
+      ppqClosePage(parent, panel);
+      if (deleted || !fresh) { ppqToast("Membre supprimé"); return; }
+      await openMemberProfile(fresh, "manage");
+    };
+    renderMemberEditor(managePane, u, reloadMember);
+    show(startTab);
+    const note = node("p", "Chargement du carnet de vol…", expPane);
+    note.className = "hint";
+    note.setAttribute("role", "status");
+    const content = node("div", null, expPane);
+    content.className = "ppq-profile-content";
+    panel.scrollIntoView({ block: "start" });
+    let data, period = "total";
+    const editAllowed = !u.is_admin || u.id === user.id || user.is_superadmin;
+    const fmt = ppqHm, fr = ppqFr;
+    const plural = (n, unit) => String(n) + " " + unit + (n === 1 ? "" : "s");
+    function block(parent, title, sub) {
+      const x = node("section", null, parent);
+      x.className = "ppq-profile-card";
+      const h = node("div", null, x);
+      h.className = "ppq-profile-card-head";
+      node("h3", title, h);
+      if (sub) node("p", sub, h);
+      return x;
+    }
+    function values(parent, items) {
+      const grid = node("div", null, parent);
+      grid.className = "ppq-profile-values";
+      for (const [label, value] of items) { const x = node("div", null, grid); node("span", label, x); node("strong", value, x); }
+      return grid;
+    }
+    function releaseRow(parent, r, kind) {
+      const row = node("article", null, parent);
+      row.className = "ppq-profile-release-row";
+      const info = node("div", null, row);
+      node("strong", r.model, info);
+      if (r.date) node("small", fr(r.date), info);
+      const manual = r.source === "manual";
+      pill(row, manual ? "Confirmé" : r.date && r.date < data.cutoff ? "Historique" : "Solo observé").classList.add(manual ? "good" : "wait");
+      if (editAllowed) {
+        button(row, manual ? "Modifier" : "Confirmer", () => edit(r, kind));
+        button(row, "Retirer", async () => {
+          if (!confirm("Retirer ce lâcher de la fiche du membre ?")) return;
+          await api("member_release_delete", { id: u.id, kind, model: r.model });
+          await load();
+        }).classList.add("ppq-profile-remove");
+      }
+    }
+    function draw() {
+      content.replaceChildren();
+      const e = data.experience, tot = e.periods.total;
+      const rec = ppqRecency(u, data);
+      alerts.replaceChildren();
+      for (const s of rec.filter((x) => x.state === "warn" || x.state === "soon")) {
+        const a = node("div", null, alerts);
+        a.className = "ppq-profile-alert";
+        a.dataset.state = s.state;
+        node("strong", s.label, a);
+        node("span", s.caption, a);
+      }
+      alerts.hidden = !alerts.children.length;
+      /* 1. Expérience récente + lâchers */
+      const columns = node("div", null, content);
+      columns.className = "ppq-profile-columns";
+      const recent = block(columns, "Expérience récente", "Situation au " + fr(e.today) + " · d’après le carnet de vol");
+      const recGrid = node("div", null, recent);
+      recGrid.className = "ppq-profile-states";
+      for (const s of rec) {
+        const c = node("div", null, recGrid);
+        c.className = "ppq-profile-state";
+        c.dataset.state = s.state;
+        node("small", s.label, c);
+        node("strong", s.value, c);
+        node("span", s.caption, c);
+      }
+      node("p", "Indicateurs informatifs : la fiche ne valide pas à elle seule une autorisation de vol.", recent).className = "hint ppq-profile-footnote";
+      const releases = block(columns, "Lâchers et modes de lancement", "Une observation de solo est à confirmer par le club.");
+      const solo = data.solo && !data.solo.deleted ? data.solo : null;
+      const soloRow = node("div", null, releases);
+      soloRow.className = "ppq-profile-solo";
+      const soloInfo = node("div", null, soloRow);
+      node("small", "Premier solo", soloInfo);
+      node("strong", solo ? fr(solo.date) : "Non renseigné", soloInfo);
+      if (solo) pill(soloRow, solo.manual ? "Confirmé" : solo.date < data.cutoff ? "Historique" : "Solo observé");
+      if (editAllowed) button(soloRow, solo ? (solo.manual ? "Modifier" : "Confirmer") : "Renseigner", () => edit(solo ? { model: "Solo", date: solo.date } : null, "solo"));
+      for (const name of ["Treuil", "Remorquage"]) {
+        const r = data.launch_releases.find((x) => x.model === name);
+        if (r) releaseRow(releases, r, "launch");
+        else {
+          const row = node("div", null, releases);
+          row.className = "ppq-profile-release-row is-empty";
+          const info = node("div", null, row);
+          node("strong", name, info);
+          node("small", "Non renseigné", info);
+          if (editAllowed) button(row, "Renseigner", () => edit({ model: name, date: "" }, "launch"));
+        }
+      }
+      /* 2. Lâchers par type */
+      const types = block(content, "Lâchers par type de planeur", "Indépendants de l’immatriculation de la machine");
+      const typeList = node("div", null, types);
+      typeList.className = "ppq-profile-type-grid";
+      for (const r of data.releases) releaseRow(typeList, r, "type");
+      if (!data.releases.length) node("p", "Aucun type renseigné.", typeList).className = "hint";
+      if (editAllowed) button(types, "+ Ajouter un type", () => edit(null, "type")).style.justifySelf = "start";
+      /* 3. Expérience totale */
+      const activity = block(content, "Expérience totale", "Vols terminés et attribués dans la planche");
+      const switching = node("div", null, activity);
+      switching.className = "ppq-profile-segments";
+      for (const [key, label] of [["total", "Tout l’historique"], ["year", "Cette année"], ["recent", "90 derniers jours"]]) {
+        const b = button(switching, label, () => { period = key; draw(); });
+        b.setAttribute("aria-pressed", String(period === key));
+        b.classList.toggle("primary", period === key);
+      }
+      const stats = e.periods[period];
+      const kpis = node("div", null, activity);
+      kpis.className = "ppq-profile-kpis";
+      for (const [label, value, detail] of [
+        ["Heures de vol", fmt(stats.minutes), fmt(stats.glider_minutes) + " en planeur · " + fmt(stats.tmg_minutes) + " en TMG"],
+        ["Vols", String(stats.flights), plural(stats.solo, "solo")],
+        ["Pilote enregistré", fmt(stats.cdb_minutes), fmt(stats.dual_minutes) + " en double reçu"],
+        ["Instruction donnée", fmt(stats.instruction_minutes), "Temps enregistré en place pilote"],
+      ]) {
+        const c = node("article", null, kpis);
+        node("small", label, c);
+        node("strong", value, c);
+        node("span", detail, c);
+      }
+      const extra = [];
+      if (u.roles.includes("remorqueur") || tot.tow)
+        extra.push(["Remorquages", String(stats.tow)], ["Temps remorqué calculé", fmt(Math.round(stats.tow_cent * 0.6)) + (stats.tow_missing ? " · " + stats.tow_missing + " sans durée" : "")]);
+      if (u.roles.includes("treuilleur") || tot.winch) extra.push(["Lancements effectués au treuil", String(stats.winch)]);
+      extra.push(["Lancements en place pilote · treuil", String(stats.launch_winch)], ["Lancements en place pilote · remorqué", String(stats.launch_tow)]);
+      values(activity, extra);
+      /* 4. Modèles + derniers vols */
+      const lower = node("div", null, content);
+      lower.className = "ppq-profile-columns";
+      const machines = block(lower, "Activité par modèle", "Toutes les années");
+      if (!e.models.length) node("p", "Aucun vol attribué.", machines).className = "hint";
+      const max = Math.max(1, ...e.models.map((x) => x.minutes));
+      for (const m of e.models) {
+        const row = node("div", null, machines);
+        row.className = "ppq-profile-bar-row";
+        const head = node("div", null, row);
+        node("strong", m.label, head);
+        node("span", fmt(m.minutes) + " · " + plural(m.flights, "vol"), head);
+        const track = node("div", null, row);
+        track.className = "ppq-profile-track";
+        node("div", null, track).style.width = (100 * m.minutes) / max + "%";
+      }
+      const last = block(lower, "Derniers vols", "Les " + (e.last.length || 8) + " derniers vols attribués");
+      if (!e.last.length) node("p", "Aucun vol enregistré.", last).className = "hint";
+      for (const r of e.last) {
+        const row = node("div", null, last);
+        row.className = "ppq-profile-last";
+        const a = node("div", null, row);
+        node("strong", r.model, a);
+        node("small", fr(r.date) + " · " + r.aircraft, a);
+        const b = node("div", null, row);
+        node("strong", r.type || "Non renseigné", b);
+        node("small", [r.position, r.launch].filter(Boolean).join(" · "), b);
+        node("strong", fmt(r.minutes), row);
+      }
+    }
+    function edit(r, kind) {
+      const d = pollDialog(kind === "type" ? "Lâcher par type de planeur" : kind === "launch" ? "Lâcher mode de lancement" : "Premier solo"),
+        f = node("form", null, d);
+      f.className = "poll-form";
+      let model = null;
+      if (kind === "type") {
+        model = socialField(f, "Modèle du planeur", "text", r?.model || "", true);
+        model.maxLength = 80;
+        model.readOnly = !!r;
+        const dl = node("datalist", null, f);
+        dl.id = "ppq-release-models";
+        model.setAttribute("list", dl.id);
+        for (const n of [...new Set(data.fleet.filter((m) => m.category === "PLANEUR" && m.model).map((m) => m.model))]) node("option", n, dl).value = n;
+      } else if (kind === "launch") node("strong", r.model, f);
+      const date = kind === "solo" ? socialField(f, "Date du premier solo (facultative)", "date", r?.date || "", false) : null;
+      if (date) date.max = data.experience.today;
+      const status = node("p", "", f);
+      const save = node("button", "Enregistrer", f);
+      save.type = "submit";
+      save.className = "btn primary";
+      f.onsubmit = async (ev) => {
+        ev.preventDefault();
+        save.disabled = true;
+        try {
+          await api("member_release_save", { id: u.id, kind, model: model?.value || r?.model || "", date: date?.value ?? r?.date ?? "" });
+          d.close();
+          await load();
+        } catch (err) { status.textContent = err.message; } finally { save.disabled = false; }
+      };
+    }
+    async function load(fresh = true) {
+      try {
+        data = await ppqMemberExp(u.id, fresh);
+        if (!panel.isConnected) return;
+        note.textContent = "";
+        note.hidden = true;
+        draw();
+      } catch (e) { note.hidden = false; note.textContent = e.message; }
+    }
+    await load(false);
+  }
+
+
 
 function renderUsers(){
  const list=$('#adminUsers'),expanded=new Set([...list.querySelectorAll('details[open][data-user-id]')].map(e=>e.dataset.userId));list.replaceChildren();
@@ -421,16 +1288,8 @@ function renderUsers(){
   const {r,meta,body}=record(list,memberLabel(u),u.id===user.id?'Votre compte':(u.email||'Compte du club'));r.dataset.userId=String(u.id);r.classList.toggle('inactive-member',!Number(u.active));r.open=expanded.has(String(u.id));meta.classList.add('member-tags');
 
   if(u.roles.includes('pack_decouverte'))for(const p of Object.values(u.discovery_packs||{})){const t=pill(meta,'Pack '+p.days+' jours · '+(p.payment==='Payé'?'Payé':'Non payé')+(p.payment_simulated?' · TEST':''));t.classList.add('discovery-pack-tag');if(p.payment!=='Payé')t.classList.add('wait');} if(u.pack_invitation_sent_at)pill(meta,'E-mail envoyé','good');if(u.demo_stage_member)pill(meta,'Compte de démonstration');if(u.is_admin)pill(meta,u.is_superadmin?'Super administrateur':'Administrateur');for(const v of u.roles){if(v==='pack_decouverte')continue;const t=pill(meta,roleName(v));t.classList.add('stage-qualification');t.dataset.qualification=v;}if(!u.roles.length&&!u.is_admin&&!Object.keys(u.discovery_packs||{}).length)pill(meta,'Sans qualification');if(!u.pack_invite_pending){if(u.pending_approval)pill(meta,u.email_verified?'À valider par le club':'E-mail non validé');else if(!u.active)pill(meta,'Inactif');}
-  if(u.roles.includes('pack_decouverte'))for(const p of Object.values(u.discovery_packs||{})){const d=node('div',null,body);d.className='pack-member-detail';node('strong','Pack '+p.days+' jours · '+money(p.price),d);node('p','Jours restants : '+Math.max(0,p.days-(p.scheduled_days||[]).length)+' / '+p.days,d);node('p','Demande du '+new Date(p.requested_at).toLocaleDateString('fr-FR')+' · '+(p.payment==='Payé'?'Confirmé · Payé'+(p.payment_simulated?' · TEST SANDBOX':''):'Paiement en attente'),d);if(p.prenom||p.nom)node('p','Participant : '+[p.prenom,p.nom].filter(Boolean).join(' '),d);if(p.birth_date)node('p','Date de naissance : '+p.birth_date.split('-').reverse().join('/'),d);if(p.weight!=null)node('p','Poids : '+p.weight+' kg',d);if(p.email)node('p','E-mail : '+p.email,d);node('p','Téléphone : '+p.tel,d);if(p.message)node('p','Message : '+p.message,d);if(p.payment!=='Payé'&&['Espèces','Billetweb'].includes(p.checkout_mode)){const mark=button(d,'Marquer comme payé',async()=>{if(!confirm('Confirmer la réception du règlement ?'))return;await api('pack_cash_paid',{id:u.id,days:p.days});await admin();});mark.classList.add('small','primary');}}
-  if(Object.keys(u.discovery_packs||{}).length&&!u.is_admin&&!u.roles.length)node('p',u.pending_approval?(u.email_verified?'Compte à valider par le club':'Adresse e-mail à valider'):(u.active?'Compte actif':'Compte désactivé'),body).className='hint';
-  const profileButton=button(body,'Ouvrir la fiche complète ›',()=>openMemberProfile(u));profileButton.classList.add('primary','ppq-profile-link');const contact=node('div',null,body);contact.className='record-fields';const firstEdit=socialField(contact,'Prénom','text',u.prenom||'',false),lastEdit=socialField(contact,'Nom','text',u.nom||'',false);firstEdit.maxLength=100;lastEdit.maxLength=100;const emailEdit=socialField(contact,'Adresse e-mail','email',u.email||'',false),phoneEdit=socialField(contact,'Téléphone','tel',u.tel||'',false);phoneEdit.placeholder='06 12 34 56 78 ou +33…';const birthEdit=socialField(contact,'Date de naissance','date',u.birth_date||'',false);birthEdit.parentElement.classList.add('member-birth-field');birthEdit.min='1900-01-01';birthEdit.max=new Date().toISOString().slice(0,10);const protectedContact=!!u.is_superadmin&&u.id!==user.id;firstEdit.disabled=protectedContact;lastEdit.disabled=protectedContact;emailEdit.disabled=protectedContact;phoneEdit.disabled=protectedContact;birthEdit.disabled=protectedContact;
-  const fields=node('div',null,body);fields.className='record-fields';
-  const group=node('fieldset',null,fields);group.className='qualifications';node('legend','Qualifications',group);const grid=node('div',null,group);grid.className='qual-grid';
-  const checks=roles.map(([v,t])=>{const l=node('label',null,grid);l.className='qual-choice';const c=node('input',null,l);c.type='checkbox';c.value=v;c.checked=(u.pending_approval&&!u.pack_invite_pending?(u.requested_roles||[]):u.roles).includes(v);node('span',t,l);return c;});
-  const accessBox=node('fieldset',null,fields);accessBox.className='qualifications';node('legend','Droits',accessBox);const rightsGrid=node('div',null,accessBox);rightsGrid.className='qual-grid';const permissions={};for(const [key,label] of moduleRights){const l=node('label',null,rightsGrid);l.className='qual-choice';const c=node('input',null,l);c.type='checkbox';c.checked=hasRight({...u,is_admin:false},key);permissions[key]=c;node('span',label,l);}const al=node('label',null,rightsGrid);al.className='qual-choice';const ac=node('input',null,al);ac.type='checkbox';ac.checked=u.is_admin;node('span','Admin',al);const syncRights=()=>{for(const c of Object.values(permissions)){if(ac.checked)c.checked=true;c.disabled=ac.checked;}};ac.addEventListener('change',()=>{for(const c of Object.values(permissions))c.checked=ac.checked;syncRights();});syncRights();const accountBox=node('div',null,fields);accountBox.className='full';const active=field(accountBox,'État du compte',[['1','Actif'],['0','Désactivé']],Number(u.active)?'1':'0');
-  if(u.is_superadmin||u.pack_invite_pending){ac.disabled=true;active.disabled=true;}if(u.demo_stage_member)ac.disabled=true;if(u.id===user.id){ac.disabled=true;active.disabled=true;node('p','Vous pouvez modifier vos qualifications, mais pas retirer votre propre accès administrateur.',accessBox).className='hint';}else{node('p','Les droits sont indépendants des qualifications. Admin donne accès à toutes les rubriques.',accessBox).className='hint';}
-  if(u.pack_invite_pending){node('p',u.pack_invitation_sent_at?'E-mail envoyé · En attente de création du compte.':'Accès membre non créé · invitation à envoyer.',body).className='hint';button(body,u.pack_invitation_sent_at?'Renvoyer le mail de création de compte':'Envoyer le mail de création de compte',()=>run(async()=>{const r=await api('pack_invite',{id:u.id});await admin();if(r.mail_status!=='accepted')alert('Le serveur n’a pas accepté le mail.');}));}else if(u.pending_approval)node('p',u.email_verified?'E-mail validé. Vérifiez les fonctions déclarées, choisissez Actif puis validez.':'En attente de validation de l’adresse e-mail.',body).className='hint';const actions=node('div',null,body);actions.className='record-actions';const save=button(actions,u.pending_approval&&!u.pack_invite_pending?'Valider / enregistrer':'Enregistrer',async()=>{if(save.disabled)return;const previous=Number(u.active)?'1':'0';if(active.value==='1'&&u.pending_approval&&!u.email_verified){active.value=previous;throw Error('Le membre doit d’abord valider son adresse e-mail.');}if(!protectedContact&&emailEdit.value.trim()!==(u.email||'')&&!confirm('Modifier l’adresse de connexion / récupération de ce membre ? Vérifiez la nouvelle adresse.'))return;const f=new FormData();f.set('id',u.id);checks.filter(c=>c.checked).forEach(c=>f.append('roles',c.value));if((u.pending_approval&&!u.pack_invite_pending?(u.requested_roles||[]):u.roles).includes('pack_decouverte'))f.append('roles','pack_decouverte');f.set('is_admin',ac.checked?'1':'0');f.set('active',active.value);for(const [key,c] of Object.entries(permissions))f.set(key,c.checked?'1':'0');if(!protectedContact){f.set('prenom',firstEdit.value);f.set('nom',lastEdit.value);f.set('email',emailEdit.value);f.set('tel',phoneEdit.value);f.set('birth_date',birthEdit.value);}save.disabled=true;try{await api('user_edit',f);}catch(e){active.value=previous;throw e;}finally{save.disabled=false;}r.open=false;await admin();});save.classList.add('primary');save.disabled=protectedContact;if(protectedContact){for(const c of [...checks,...Object.values(permissions)])c.disabled=true;}
-  if(!u.is_superadmin&&u.id!==user.id){const del=button(actions,'Supprimer le membre',async()=>{if(!confirm('Supprimer définitivement '+memberLabel(u)+' ? Ses séjours, demandes de stage et repas seront retirés ; ses vols VI seront à réattribuer.'))return;await api('user_delete',{id:u.id});await admin();});del.style.color='var(--md-error)';}if(!u.pending_approval&&!u.demo_stage_member&&!u.is_superadmin)button(actions,'Réinitialiser le mot de passe',async()=>{const password=prompt('Nouveau mot de passe (12 caractères minimum)');if(password){await api('user_reset',{id:u.id,password});alert('Mot de passe modifié');}});
+  renderMemberQuick(body,u,r);
+
  }if(!items.length)node('p','Aucun compte ne correspond.',list);
 }
 function wireBulkRow(r,check,active){const summary=r.querySelector('summary');r.classList.toggle('bulk-row-active',active);if(!active)return;r.open=false;const paint=()=>summary.classList.toggle('bulk-selected',check.checked);paint();check.addEventListener('change',paint);summary.addEventListener('click',e=>{if(e.target===check)return;e.preventDefault();if(!check.disabled){check.checked=!check.checked;check.dispatchEvent(new Event('change',{bubbles:true}));}});}
