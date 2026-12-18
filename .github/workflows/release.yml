@@ -1,7 +1,8 @@
 # Le bouton « Mettre en production » (onglet Actions -> Run workflow).
 # 1. vérifie que dev contient des nouveautés ;
 # 2. fusionne dev dans main par une pull request ;
-# 3. lance « Déployer production » (prod.yml) sur main.
+# 3. lance « Déployer production » (prod.yml) sur main ;
+# 4. recale dev sur main.
 #
 # Le déploiement est lancé comme un workflow séparé, et non directement ici :
 # il tourne ainsi avec les fichiers de main APRÈS la fusion, donc avec les
@@ -51,8 +52,8 @@ jobs:
           fi
           echo "Pull request n°$pr"
 
-          # Les pull requests créées par un workflow ne déclenchent pas guard.yml :
-          # on pose nous-mêmes le contrôle « source-dev », la source étant forcément dev ici.
+          # The main ruleset requires a "source-dev" status. Only this workflow sets it,
+          # so nothing but dev can be merged into main.
           gh api "repos/$REPO/statuses/$dev_sha" \
             -f state=success -f context=source-dev \
             -f description="Fusion de dev lancée par le bouton" > /dev/null

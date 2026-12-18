@@ -7,7 +7,7 @@
 | push sur la branche `dev` | `www/` du dépôt est envoyé dans `dev/www/` sur le serveur |
 | bouton **Mettre en production** | fusionne `dev` dans `main`, puis envoie `www/` dans `www/` sur le serveur |
 | push direct sur `main` | interdit (règle de protection) |
-| pull request vers `main` depuis une autre branche que `dev` | bloquée (contrôle `source-dev`) |
+| pull request vers `main` créée à la main | bloquée : seul le bouton pose le contrôle `source-dev` |
 
 Structure attendue sur le serveur (chemins relatifs au dossier d'arrivée de la connexion SFTP) :
 
@@ -44,10 +44,7 @@ Dans l'onglet **Actions**, deux lignes apparaissent l'une après l'autre :
 1. **Mettre en production** : la fusion de `dev` dans `main` (une dizaine de secondes) ;
 2. **Déployer production** : l'envoi des fichiers dans `www/` (environ 30 secondes).
 
-La production est à jour quand **Déployer production** est vert. Une ligne
-**Garde main** en échec ou en « Action required » peut apparaître au même
-moment : elle est sans conséquence (la pull request était déjà fusionnée quand
-elle a démarré). Ne pas cliquer sur « Approve ».
+La production est à jour quand **Déployer production** est vert.
 
 ## Fichiers
 
@@ -55,9 +52,8 @@ elle a démarré). Ne pas cliquer sur « Approve ».
 |---|---|
 | `.github/workflows/deploy.yml` | envoi SFTP commun (appelé par les autres) |
 | `.github/workflows/dev.yml` | push sur `dev` → `dev/www/` |
-| `.github/workflows/release.yml` | le bouton : fusion `dev` → `main`, puis lance `prod.yml` |
+| `.github/workflows/release.yml` | le bouton : fusion `dev` → `main`, lance `prod.yml`, puis recale `dev` sur `main` |
 | `.github/workflows/prod.yml` | déploie `main` dans `www/` (lancé par le bouton, par une fusion faite dans GitHub, ou à la main pour redéployer) |
-| `.github/workflows/guard.yml` | contrôle `source-dev` : seule `dev` peut aller dans `main` |
 | `.github/rulesets/protection-main.json` | règle de protection de `main`, à importer dans GitHub |
 
 ## Configuration à faire une fois
